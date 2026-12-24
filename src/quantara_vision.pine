@@ -1,23 +1,24 @@
 //@version=6
-indicator("Quantara Vision v0.6.2", "Quantara Vision", overlay = true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+indicator("Quantara Vision v0.7.0-rc1", "Quantara Vision", overlay = true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
-
 // ───────────────────────────── Design tokens
-color C_CANVAS  = #0B0F14
-color C_PANEL   = #111821
-color C_SURFACE = #18212D
-color C_BORDER  = #263243
-color C_TEXT    = #E6EDF3
-color C_MUTED   = #8B98AA
-color C_BULL    = #2DD4BF
-color C_BEAR    = #FF6376
-color C_WARN    = #F5B942
-color C_INFO    = #5B8CFF
-color C_CRYPTO  = #A78BFA
-color C_NEUTRAL = #64748B
-
+string theme = input.string("Dark","Theme",options=["Dark","Light","Accessible"])
+bool light = theme == "Light"
+bool accessible = theme == "Accessible"
+color C_CANVAS  = light ? #F7FAFC : #0B0F14
+color C_PANEL   = light ? #FFFFFF : #111821
+color C_SURFACE = light ? #EDF2F7 : #18212D
+color C_BORDER  = light ? #CBD5E1 : #263243
+color C_TEXT    = light ? #172033 : #E6EDF3
+color C_MUTED   = light ? #455868 : #8B98AA
+color C_BULL    = light ? #006B60 : accessible ? #56B4E9 : #2DD4BF
+color C_BEAR    = light ? #A5223E : accessible ? #E69F00 : #FF6376
+color C_WARN    = light ? #895000 : #F5B942
+color C_INFO    = light ? #1453AB : #5B8CFF
+color C_CRYPTO  = light ? #6941AB : #A78BFA
+color C_NEUTRAL = light ? #48576F : #64748B
 string G01 = "1 · General"
 string G02 = "2 · Market Type"
 string G03 = "3 · Trading Style"
@@ -40,21 +41,18 @@ string G19 = "19 · Colors + Visibility"
 string G20 = "20 · Alerts"
 string G21 = "21 · Performance / Request Budget"
 string G22 = "22 · Debug"
-
 string preset = input.string("Balanced", "Preset", options = ["Crypto", "Forex", "Scalping", "Intraday", "Swing", "Aggressive", "Balanced", "Conservative", "Custom"], group = G01, tooltip = "Presets are effective internal configurations. Choose Custom to use every detailed threshold.")
-string displayMode = input.string("Compact", "Display Mode", options = ["Full", "Compact", "Minimal", "Radar Focus", "Signal Focus", "Analysis Only"], group = G01)
+string displayMode = input.string("Compact", "Display Mode", options = ["Mobile","Education","Review","Management","Full", "Compact", "Minimal", "Radar Focus", "Signal Focus", "Analysis Only"], group = G01)
 string panelPos = input.string("Top Right", "Panel Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = G01)
 bool beginnerMode = input.bool(true, "Simple View", group = G01, tooltip = "Recommended for first use. Shows the decision, score, risk, and one concise context row while keeping advanced modules available in Settings.")
 bool showGuide = input.bool(true, "Show Panel Help Icon", group = G01, tooltip = "Shows an information symbol in the panel header. Hover over it and other panel fields for short explanations.")
 bool showTooltips = input.bool(true, "Enable Hover Help", group = G01, tooltip = "Enables English tooltips when you hover over supported panel cells and Settings information icons.")
 string panelTextSize = input.string("Normal", "Panel Text Size", options = ["Small", "Normal", "Large"], group = G01, tooltip = "Changes panel readability without changing signal calculations.")
-
 string marketOverride = input.string("Auto", "Market", options = ["Auto", "Crypto", "Forex", "Stock", "Index", "Commodity", "Futures", "Generic"], group = G02)
 string styleInput = input.string("Intraday", "Trading Style", options = ["Scalping", "Intraday", "Swing"], group = G03)
 int customPivot = input.int(5, "Custom Pivot Strength", 2, 20, group = G03)
 float customMinScore = input.float(65, "Custom Minimum Candidate Score", 0, 100, 1, group = G03)
-bool confirmClose = input.bool(true, "Confirm Signals On Bar Close", group = G03)
-
+bool confirmClose = input.bool(true, "Hide intrabar previews · plans always close-confirmed", group = G03)
 bool showSessions = input.bool(true, "Use Sessions In Analysis", group = G04, tooltip = "Uses the active trading session in timing and scoring. This switch alone does not add background shading.")
 string sessionTemplate = input.string("Market Aware", "Session Template", options = ["Market Aware", "Crypto Liquidity", "Forex Liquidity", "US Cash", "Custom"], group = G04, tooltip = "Market Aware uses Forex liquidity hours for Forex, US cash hours for stocks, and regional-liquidity windows for Crypto/other 24-hour charts. Custom uses the three session fields below exactly as entered.")
 string asiaSession = input.session("0000-0800:1234567", "Asia", group = G04)
@@ -69,19 +67,16 @@ bool showLondonBg = input.bool(false, "London", group = G04, inline = "session-b
 bool showNyBg = input.bool(false, "New York", group = G04, inline = "session-bg", tooltip = "Very faint amber background = New York session.")
 bool showOverlapBg = input.bool(false, "Overlap", group = G04, inline = "session-bg2", tooltip = "Highlights the London/New York overlap separately.")
 bool showMarketStatus = input.bool(true, "Show Exchange / Session Status", group = G04, tooltip = "Shows the active regional session and, where Pine exposes it, whether the current chart bar is inside the exchange's regular market session. Exchange holidays create no bars, so future holiday calendars cannot be detected automatically.")
-
 bool showStructure = input.bool(true, "Show Confirmed Structure", group = G05, tooltip = "HH = higher high, HL = higher low, LH = lower high, LL = lower low, BOS = break of structure, CHoCH = possible structure change.")
 string structureLabelSize = input.string("Normal", "Chart Label Size", options = ["Compact", "Normal", "Large"], group = G05, tooltip = "Controls the on-chart size of HH, HL, LH, LL, BOS, CHoCH, and liquidity-sweep labels. Normal is the readable default; choose Large when viewing from farther away or on a high-resolution screen.")
 int maxStructureLabels = input.int(10, "Maximum Recent Labels", 4, 60, group = G05, tooltip = "Keeps only this many recent structure labels to prevent chart clutter.")
 float breakoutAtr = input.float(0.12, "Breakout Confirmation · ATR", 0, 1, 0.01, group = G05)
 int structureExpiry = input.int(120, "Setup Expiry Bars", 10, 500, group = G05)
-
 bool showLevels = input.bool(true, "Show Levels", group = G06, tooltip = "Teal = support; coral = resistance. Dashed = tested more than once; dotted and faded = broken.")
-string levelLabelMode = input.string("Compact", "Level Labels", options = ["Off", "Compact", "Detailed"], group = G06, tooltip = "Writes a small tag beside each active level. S = support, R = resistance, and × is the clustered pivot-touch count. Detailed also says Fresh, Tested, or Broken.")
-int maxLevels = input.int(5, "Maximum Visible Levels", 2, 16, group = G06)
+string levelLabelMode = input.string("Detailed", "Level Labels", options = ["Off", "Compact", "Detailed"], group = G06, tooltip = "Writes a small tag beside each active level. S = support, R = resistance, and × is the clustered pivot-touch count. Detailed also says Fresh, Tested, or Broken.")
+int maxLevels = input.int(9, "Maximum Visible Levels", 2, 16, group = G06)
 float clusterAtr = input.float(0.35, "Clustering Distance · ATR", 0.05, 2, 0.05, group = G06)
 int levelLookback = input.int(300, "Level Lookback", 50, 1000, group = G06)
-
 bool showTrendlines = input.bool(false, "Enable Pivot Trendlines", group = G07, tooltip = "Connects confirmed higher lows or lower highs only. Disabled by default for a cleaner first view.")
 bool trendOn5m = input.bool(true, "5m", group = G07, inline = "trend-tf1", tooltip = "Show the chart-timeframe trendline when the chart is 5 minutes.")
 bool trendOn15m = input.bool(true, "15m", group = G07, inline = "trend-tf1", tooltip = "Show the chart-timeframe trendline when the chart is 15 minutes.")
@@ -104,24 +99,20 @@ int emaFastLen = input.int(20, "Fast EMA", 2, 100, group = G07)
 int emaSlowLen = input.int(50, "Slow EMA", 5, 300, group = G07)
 bool showFastEma = input.bool(true, "Show Fast EMA", group = G07, inline = "ema-vis", tooltip = "Blue line. Reacts faster to price and provides short-term trend context.")
 bool showSlowEma = input.bool(true, "Slow EMA", group = G07, inline = "ema-vis", tooltip = "Slate line. Provides slower trend context.")
-
 bool enablePatterns = input.bool(true, "Context-Aware Candle Patterns", group = G08, tooltip = "Candles are never scored alone. A pattern must align with structure, a confirmed level, trend, session, sweep, or retest context.")
 bool enableMultiCandlePatterns = input.bool(true, "Multi-Candle Patterns", group = G08, tooltip = "Adds Morning/Evening Star and Three Soldiers/Crows approximations using deterministic OHLC rules.")
 bool showPatternLabels = input.bool(false, "Show Confirmed Pattern Labels", group = G08, tooltip = "Shows only context-aligned, bar-close-confirmed patterns. Detection still affects scoring when labels are hidden.")
 float rejectionWick = input.float(2.0, "Rejection Wick / Body", 1, 5, 0.1, group = G08, tooltip = "Minimum wick-to-body ratio for Hammer / Shooting Star rejection approximations.")
-
 int volumeLen = input.int(20, "Relative Volume Length", 5, 100, group = G09)
 float abnormalVolume = input.float(1.8, "Abnormal Volume Ratio", 1, 5, 0.1, group = G09)
 int atrLen = input.int(14, "ATR Length", 5, 100, group = G09)
 bool showVwap = input.bool(true, "Show VWAP When Available", group = G09, tooltip = "Purple line. Volume-weighted average price; unavailable or less meaningful when volume data is missing or unreliable.")
-
-bool enableMtf = input.bool(true, "Enable Confirmed MTF Strip", group = G10)
+bool enableMtf = input.bool(true, "Show MTF Strip", group = G10)
 string tf1 = input.timeframe("5", "TF 1", group = G10, inline = "mtf1")
 string tf2 = input.timeframe("15", "TF 2", group = G10, inline = "mtf1")
 string tf3 = input.timeframe("60", "TF 3", group = G10, inline = "mtf2")
 string tf4 = input.timeframe("240", "TF 4", group = G10, inline = "mtf2")
 string tf5 = input.timeframe("1D", "TF 5", group = G10, inline = "mtf3")
-
 bool enableCrypto = input.bool(true, "Enable Crypto Context", group = G11)
 string btcDomSymbol = input.symbol("CRYPTOCAP:BTC.D", "BTC Dominance", group = G11)
 string ethDomSymbol = input.symbol("CRYPTOCAP:ETH.D", "ETH Dominance", group = G11)
@@ -132,12 +123,10 @@ string total3Symbol = input.symbol("CRYPTOCAP:TOTAL3", "TOTAL3", group = G11)
 string btcSymbol = input.symbol("BINANCE:BTCUSDT", "Bitcoin", group = G11)
 string ethSymbol = input.symbol("BINANCE:ETHUSDT", "Ethereum", group = G11)
 int contextRocLen = input.int(20, "Context ROC Length", 5, 100, group = G11)
-
 bool enableForex = input.bool(true, "Enable Forex Context", group = G12)
 string fxPrefix = input.string("OANDA:", "Forex Data Prefix", group = G12)
 string dxySymbol = input.symbol("TVC:DXY", "DXY", group = G12)
 int fxStrengthLen = input.int(20, "Strength ROC Length", 5, 100, group = G12)
-
 bool enableGlobal = input.bool(true, "Enable Global Context", group = G13)
 string vixSymbol = input.symbol("CBOE:VIX", "VIX", group = G13)
 string us10ySymbol = input.symbol("TVC:US10Y", "US 10Y", group = G13)
@@ -146,7 +135,6 @@ string spxSymbol = input.symbol("SP:SPX", "S&P 500", group = G13)
 string ndxSymbol = input.symbol("NASDAQ:NDX", "Nasdaq 100", group = G13)
 string goldSymbol = input.symbol("TVC:GOLD", "Gold", group = G13)
 string oilSymbol = input.symbol("TVC:USOIL", "Oil", group = G13)
-
 bool enableEconomic = input.bool(false, "Enable Slow-Moving Macro Data", group = G14, tooltip = "Uses Pine-native request.economic. Not an intraday trigger. Availability depends on TradingView datasets.")
 bool autoMapEconomic = input.bool(true, "Auto-Map Forex Base / Quote Regions", group = G14)
 bool enableStockFinancials = input.bool(true, "Stock Revenue / Net Income Context", group = G14)
@@ -154,7 +142,6 @@ string econCountry1 = input.string("US", "Country / Region 1", group = G14, inli
 string econField1 = input.string("IR", "Field 1", options = ["IR", "CPI", "GDP", "UR"], group = G14, inline = "e1")
 string econCountry2 = input.string("EU", "Country / Region 2", group = G14, inline = "e2")
 string econField2 = input.string("IR", "Field 2", options = ["IR", "CPI", "GDP", "UR"], group = G14, inline = "e2")
-
 string eventBehavior = input.string("Hard Blackout", "High-Impact Behavior", options = ["Informational", "Reduce Score", "Block Candidate", "Hard Blackout", "High-Risk Warning"], group = G15, tooltip = "Hard Blackout blocks new plans during the configured window. Pine cannot ingest CNBC or other live headlines; enter scheduled events here or use the companion-app contract.")
 string event1Name = input.string("", "Event 1 Name", group = G15, inline = "ev1")
 int event1Time = input.time(0, "Time", group = G15, inline = "ev1")
@@ -179,7 +166,6 @@ int eventCooldownMinutes = input.int(30, "Cooldown After · Minutes", 0, 1440, g
 int reactionBars = input.int(5, "Reaction Evaluation Bars", 1, 50, group = G15)
 int postEventClosedBars = input.int(2, "Post-Event Closed Bars Before New Plans", 0, 30, group = G15, tooltip = "After a high-impact event window, requires this many closed chart bars before a new candidate can activate.")
 bool expirePlanAtHighEvent = input.bool(false, "Expire Active Plan At High Event", group = G15, tooltip = "Decision-support only. Marks the displayed plan expired at a matching high-impact event; it cannot close an exchange position.")
-
 float accountBalance = input.float(10000, "Account Balance", 0, group = G16)
 string accountCurrency = input.string("USD", "Account Currency", group = G16)
 string riskMode = input.string("Percentage", "Risk Mode", options = ["Percentage", "Fixed Amount"], group = G16)
@@ -191,17 +177,16 @@ float slippageTicks = input.float(1, "Estimated Slippage · Ticks", 0, 1000, 0.1
 float minRR = input.float(2, "Minimum Net R:R", 0.5, 10, 0.1, group = G16)
 float maxStopAtr = input.float(3, "Maximum Stop Distance · ATR", 0.5, 10, 0.1, group = G16)
 bool rejectWideStops = input.bool(true, "Reject Stop Wider Than Maximum", group = G16, tooltip = "Safety default. A structural stop is never pulled closer just to fit this limit; setups beyond the limit are blocked instead.")
-float contractMultiplier = input.float(1, "Contract / Point Value", 0.000001, group = G16)
+float manualPoint = input.float(1, "Contract / Point Value", 0.000001, group = G16)
 float forexLotUnits = input.float(100000, "Forex Standard Lot Units", 1, group = G16)
-float pipSizeInput = input.float(0.0001, "Forex Pip Size", 0.000001, group = G16)
+float manualPip = input.float(0.0001, "Forex Pip Size", 0.000001, group = G16)
 float leverageCap = input.float(3, "Crypto Leverage Cap", 1, 100, 0.5, group = G16)
 float liquidationBufferPct = input.float(15, "Liquidation Buffer %", 1, 90, 1, group = G16)
-float tp1ClosePct = input.float(40, "TP1 Suggested Close %", minval = 0, maxval = 100, step = 5, group = G16)
-float tp2ClosePct = input.float(30, "TP2 Suggested Close %", minval = 0, maxval = 100, step = 5, group = G16)
+float partOne = input.float(40, "TP1 Suggested Close %", minval = 0, maxval = 100, step = 5, group = G16)
+float partTwo = input.float(30, "TP2 Suggested Close %", minval = 0, maxval = 100, step = 5, group = G16)
 string afterTp1Action = input.string("Move Stop To Break-even", "After TP1", options = ["Keep Original Stop", "Move Stop To Break-even"], group = G16, tooltip = "A displayed management instruction and alert. Pine does not submit, amend, or close any exchange order.")
 bool trailAfterTp2 = input.bool(true, "After TP2 · Trail Remaining Position", group = G16, tooltip = "Displays runner-management guidance after TP2. It is not broker order execution.")
 int closedPlanHistorySize = input.int(5, "Closed Plan History", 0, 10, group = G16, tooltip = "Keeps a bounded chart-panel log of finished plans. It is a decision record, not verified broker fill history.")
-
 float contextWeight = input.float(5, "Market / Macro Maximum Weight", 0, 10, 0.5, group = G17)
 float eventPenaltyInput = input.float(15, "High Event Risk Penalty", 0, 50, 1, group = G17)
 int staleBars = input.int(40, "Stale Setup Bars", 5, 500, group = G17)
@@ -211,7 +196,6 @@ int maxCandidatesPerDay = input.int(4, "Maximum New Plans Per Day", 1, 20, group
 float dailyRiskBudgetPct = input.float(3, "Daily Planned-Risk Budget %", 0.1, 20, 0.1, group = G17, tooltip = "Chart-local budget reserved for newly activated plans. It is not realized P&L and cannot see other charts or exchange positions.")
 int maxConsecutiveStops = input.int(2, "Maximum Consecutive Stops", 1, 10, group = G17)
 int stopCooldownBars = input.int(30, "Cooldown After Stop Streak · Bars", 0, 500, group = G17)
-
 bool enableRadar = input.bool(true, "Enable Configured-Symbol Radar", group = G18, tooltip = "Scans configured symbols only. Hidden in Simple + Compact; choose Radar Focus when you want to see it.")
 string radarState = input.string("Compact", "State", options = ["Expanded", "Compact", "Collapsed"], group = G18)
 string radarTf = input.timeframe("60", "Radar Timeframe", group = G18)
@@ -225,44 +209,87 @@ string r7 = input.symbol("BINANCE:DOGEUSDT", "7", group = G18, inline = "r4")
 string r8 = input.symbol("BINANCE:LINKUSDT", "8", group = G18, inline = "r4")
 string r9 = input.symbol("OANDA:EURUSD", "9", group = G18, inline = "r5")
 string r10 = input.symbol("OANDA:GBPUSD", "10", group = G18, inline = "r5")
-
 bool colorBars = input.bool(false, "Subtle Regime Bar Colors", group = G19)
 bool showRiskPlan = input.bool(true, "Show Active Entry / Stop / Targets", group = G19, tooltip = "Shows only the active plan. Lines are removed when the plan ends, expires, or is invalidated.")
 bool showArchivedPlans = input.bool(true, "Show Faded Archived Plans", group = G19, tooltip = "Keeps a few completed Quantara model plans on the chart for review. They are faded, bounded, and are not broker-confirmed fills.")
 int archivedPlanLimit = input.int(2, "Maximum Archived Plans", 0, 5, group = G19, tooltip = "Each archived plan uses five faded lines and one label. Keep this small to preserve chart readability and drawing budget.")
 bool showRiskZones = input.bool(true, "Fill Risk / Reward Zones", group = G19, tooltip = "Restores the original position-plan view: coral risk area plus teal reward area between Entry, Stop, and TP3.")
 bool showSessionBg = input.bool(false, "Session Background Master Switch", group = G19, tooltip = "Vertical background bands represent sessions, not signals. This switch and a session-specific switch must both be on.")
-
 bool alertsEnabled = input.bool(true, "Enable Runtime Alerts", group = G20)
 bool jsonAlerts = input.bool(false, "JSON Alert Messages", group = G20)
 bool alertCandidates = input.bool(true, "Candidate Alerts", group = G20)
 bool alertStructure = input.bool(true, "BOS / Retest Alerts", group = G20)
 bool alertEvents = input.bool(true, "Event Risk Alerts", group = G20)
 string alertWorkflow = input.string("Plan Management", "Alert Workflow", options = ["Candidate Only", "Plan Management", "Risk Only", "All"], group = G20, tooltip = "Filters runtime alert() notifications. Plan Management includes TP/stop/closure actions. Choose one TradingView script alert for the runtime workflow you need; alertcondition entries remain available separately.")
-
 string resourceProfile = input.string("Balanced", "Resource Profile", options = ["Chart Focus", "Balanced", "Radar Focus", "Macro Focus"], group = G21, tooltip = "Chart Focus: no radar/macro. Balanced: 6 radar + reduced context. Radar Focus: 10 radar + minimal context. Macro Focus: no radar + full context/economics.")
-int requestBars = input.int(300, "External Request Bars", 100, 1000, group = G21)
+int requestBars = input.int(2500, "External Request Bars", 200, 20000, group = G21)
 bool debug = input.bool(false, "Debug / About Panel", group = G22)
+string GX = "23 · Decision settings"
+bool useMtf = input.bool(true,"Require MTF alignment", group=GX)
+bool autoPoint = input.bool(true,"Automatic point value and pip",group=GX)
+float manualFx = input.float(1,"Account currency per quote unit · verify before sizing",minval=0.00000001,group=GX)
+float qtyStep = input.float(0,"Quantity step · 0 = exchange minimum", minval=0,group=GX)
+float weeklyPct = input.float(6,"Weekly model loss cap %",minval=0.1,group=GX)
+float lossPct = input.float(3,"Daily model loss cap %",minval=0.1,group=GX)
+float trailFactor = input.float(2,"ATR trail",minval=0.1,group=GX)
+string trailType = input.string("ATR","Trail method",options=["ATR","Swing"],group=GX)
+bool extraSetups = input.bool(false,"Experimental playbooks", group=GX)
+string playFilter = input.string("All","Playbook contains · All for any",group=GX)
+bool mapLevels = input.bool(true,"Prior day/week and opening range", group=GX)
+bool mapZones = input.bool(false,"Latest imbalances and origin zones",group=GX)
+bool detail = input.bool(false,"Diagnostics + score components",group=GX)
+bool fa = input.bool(false,"راهنمای فارسی",group=GX)
+string radarSide = input.string("Both","Radar filter",options=["Both","Long","Short"],group=GX)
+float radarFloor = input.float(0,"Radar minimum",0,100,group=GX)
+bool closedRadar = input.bool(true,"Radar · confirmed bars",group=GX)
+bool autoFx = input.bool(false,"Daily quote to account FX rate · disable for manual",group=GX)
+float conversion = autoFx and accountCurrency!=syminfo.currency ? request.currency_rate(syminfo.currency,accountCurrency,ignore_invalid_currency=true) : autoFx ? 1 : manualFx
+float contractMultiplier = (autoPoint ? syminfo.pointvalue : manualPoint) * conversion
+float pipSizeInput = autoPoint and syminfo.type=="forex" ? (syminfo.currency=="JPY" ? 0.01 : 0.0001) : manualPip
+float stepQty = qtyStep>0 ? qtyStep : nz(syminfo.mincontract,1)
+float tp1ClosePct = math.min(partOne,100)
+float tp2ClosePct = math.min(partTwo,100-tp1ClosePct)
+bool mobile = displayMode=="Mobile"
+bool learn = displayMode=="Education" or detail
+f_signed(float x,float w) => na(x) ? 0.0 : math.sign(x)*w
+f_pct(bool x) => x ? 1 : 0
+f_qty(float risk,float dist,float cost) => dist>0 and stepQty>0 and contractMultiplier>0 ? math.floor(risk/((dist+cost)*contractMultiplier)/stepQty)*stepQty : 0.0
+
+bool hasDerivatives = input.bool(false,"Use configured OI and funding feeds",group=GX)
+string oiFeed = input.string("","Open interest ticker ID",group=GX)
+string fundingFeed = input.string("","Funding ticker ID",group=GX)
+string stableFeed = input.string("CRYPTOCAP:USDC.D","Second stablecoin dominance",group=GX)
+string radarHigher = input.timeframe("240","Radar second confirmed TF",group=GX)
+string radarPos = input.string("Bottom Right","Radar panel",options=["Top Right","Top Left","Bottom Right","Bottom Left"],group=GX)
+string contextPos = input.string("Bottom Left","Market context panel",options=["Top Right","Top Left","Bottom Right","Bottom Left"],group=GX)
+bool splitPanels = input.bool(false,"Separate tables · use unique corners",group=GX)
+bool presentation = input.bool(false,"Screenshot · hide auxiliary panels",group=GX)
+bool watchMarkers = input.bool(true,"Show first watch in a sequence",group=GX)
+
+bool groupPeers = input.bool(false,"Suppress correlated scan duplicates · 24 returns",group=GX)
+float corrLimit = input.float(0.85,"Absolute correlation limit",0.5,1,0.05,group=GX)
 
 f_pos(string p) => p == "Top Left" ? position.top_left : p == "Bottom Right" ? position.bottom_right : p == "Bottom Left" ? position.bottom_left : position.top_right
 f_clamp(float value, float lo, float hi) => math.max(lo, math.min(hi, value))
 f_fmt(float value) => na(value) ? "—" : str.tostring(value, format.mintick)
-f_json_num(float value) => na(value) ? "null" : str.tostring(value, format.mintick)
+f_json_num(float value) => na(value) ? "null" : str.tostring(value, "0.##########")
 f_dir_text(int direction) => direction > 0 ? "▲ BULL" : direction < 0 ? "▼ BEAR" : "◆ RANGE"
 f_dir_color(int direction) => direction > 0 ? C_BULL : direction < 0 ? C_BEAR : C_WARN
-f_tf_state(float fast, float slow, float rsi) => fast > slow and rsi > 52 ? 1 : fast < slow and rsi < 48 ? -1 : 0
+f_tf_state(float fast, float slow, float rsi) => na(fast) or na(slow) or na(rsi) ? 2 : fast > slow and rsi > 52 ? 1 : fast < slow and rsi < 48 ? -1 : 0
 f_tf_mark(int state) => state == 2 ? "…" : state > 0 ? "▲" : state < 0 ? "▼" : "◆"
 f_tf_color(int state) => state == 2 ? C_MUTED : f_dir_color(state)
 f_tf_name(string tf) => tf == "5" ? "5m" : tf == "15" ? "15m" : tf == "60" ? "1H" : tf == "240" ? "4H" : tf == "1D" or tf == "D" ? "1D" : tf
-f_currency_strength(string c, float usd, float eur, float gbp, float jpy, float aud, float cad, float chf) => c == "USD" ? usd : c == "EUR" ? eur : c == "GBP" ? gbp : c == "JPY" ? jpy : c == "AUD" ? aud : c == "CAD" ? cad : c == "CHF" ? chf : 0.0
+f_currency_strength(string c, float usd, float eur, float gbp, float jpy, float aud, float cad, float chf) => c == "USD" ? usd : c == "EUR" ? eur : c == "GBP" ? gbp : c == "JPY" ? jpy : c == "AUD" ? aud : c == "CAD" ? cad : c == "CHF" ? chf : na
 f_econ_country(string currency) => currency == "USD" ? "US" : currency == "EUR" ? "EU" : currency == "GBP" ? "GB" : currency == "JPY" ? "JP" : currency == "AUD" ? "AU" : currency == "CAD" ? "CA" : currency == "CHF" ? "CH" : currency == "NZD" ? "NZ" : "US"
 f_market_matches(string affected) => affected == "" or str.contains(str.upper(affected), str.upper(syminfo.basecurrency)) or str.contains(str.upper(affected), str.upper(syminfo.currency)) or str.contains(str.upper(affected), str.upper(syminfo.ticker))
 f_in_event(int eventTime) => eventTime > 0 and time_close >= eventTime - eventWarnMinutes * 60000 and time <= eventTime + eventCooldownMinutes * 60000
-f_pre_event(int eventTime) => eventTime > 0 and timenow < eventTime and timenow >= eventTime - eventWarnMinutes * 60000
-f_post_event(int eventTime) => eventTime > 0 and timenow >= eventTime and timenow <= eventTime + eventCooldownMinutes * 60000
+f_pre_event(int eventTime) => eventTime > 0 and time_close < eventTime and time_close >= eventTime - eventWarnMinutes * 60000
+f_post_event(int eventTime) => eventTime > 0 and time_close >= eventTime and time_close <= eventTime + eventCooldownMinutes * 60000
 f_context_tuple() => [close, close[contextRocLen] == 0 ? 0.0 : 100 * (close / close[contextRocLen] - 1), ta.ema(close, 20), ta.atr(14)]
-f_radar_tuple() => [close, ta.ema(close, 20), ta.ema(close, 50), ta.rsi(close, 14), volume, ta.sma(volume, 20), ta.atr(14)]
-
+f_fx() => ta.roc(close,fxStrengthLen)
+f_radar_tuple() =>
+    int n = closedRadar ? 1 : 0
+    [close[n],ta.ema(close,20)[n],ta.ema(close,50)[n],ta.rsi(close,14)[n],volume[n],ta.sma(volume,20)[n],ta.atr(14)[n],ta.lowest(low,20)[n+1],ta.highest(high,20)[n+1],time_close[n]]
 type MtfData
     float fast
     float slow
@@ -275,12 +302,10 @@ type MtfData
     int oldHighTime
     float newHigh
     int newHighTime
-
 f_mtf_data(int strength) =>
     float pivotHigh = ta.pivothigh(high, strength, strength)
     float pivotLow = ta.pivotlow(low, strength, strength)
     MtfData.new(ta.ema(close, 20)[1], ta.ema(close, 50)[1], ta.rsi(close, 14)[1], ta.valuewhen(not na(pivotLow), pivotLow, 1)[1], ta.valuewhen(not na(pivotLow), time[strength], 1)[1], ta.valuewhen(not na(pivotLow), pivotLow, 0)[1], ta.valuewhen(not na(pivotLow), time[strength], 0)[1], ta.valuewhen(not na(pivotHigh), pivotHigh, 1)[1], ta.valuewhen(not na(pivotHigh), time[strength], 1)[1], ta.valuewhen(not na(pivotHigh), pivotHigh, 0)[1], ta.valuewhen(not na(pivotHigh), time[strength], 0)[1])
-
 f_clear_mtf(array<line> lines, array<label> labels) =>
     if array.size(lines) > 0
         for i = 0 to array.size(lines) - 1
@@ -290,7 +315,6 @@ f_clear_mtf(array<line> lines, array<label> labels) =>
         for i = 0 to array.size(labels) - 1
             label.delete(array.get(labels, i))
         array.clear(labels)
-
 f_draw_mtf_channel(array<line> lines, array<label> labels, bool enabled, string tfName, int tfMillis, float oldLow, int oldLowTime, float newLow, int newLowTime, float oldHigh, int oldHighTime, float newHigh, int newHighTime) =>
     if enabled and tfMillis > 0
         bool ascending = not na(oldLow) and not na(newLow) and not na(oldLowTime) and not na(newLowTime) and newLowTime > oldLowTime and newLow > oldLow and (na(oldHigh) or na(newHigh) or newHigh > oldHigh)
@@ -323,7 +347,6 @@ f_draw_mtf_channel(array<line> lines, array<label> labels, bool enabled, string 
             if showHtfLabels
                 label tag = label.new(x = projectedTime, y = projectedHigh, text = tfName + " DESC CHANNEL", xloc = xloc.bar_time, style = label.style_label_left, color = color.new(C_PANEL, 15), textcolor = C_BEAR, size = size.tiny, tooltip = "Confirmed " + tfName + " falling resistance trendline. Dashed boundary is a parallel channel approximation.")
                 array.push(labels, tag)
-
 int pivotEff = preset == "Scalping" ? 3 : preset == "Swing" ? 8 : preset == "Aggressive" ? 3 : preset == "Conservative" ? 8 : preset == "Custom" ? customPivot : 5
 float minScoreEff = preset == "Aggressive" ? 55 : preset == "Conservative" ? 75 : preset == "Scalping" ? 60 : preset == "Swing" ? 70 : preset == "Custom" ? customMinScore : 65
 string styleEff = preset == "Scalping" ? "Scalping" : preset == "Swing" ? "Swing" : styleInput
@@ -343,16 +366,14 @@ string nySessionEff = sessionTemplate == "Custom" ? nySession : useCashTemplate 
 bool signalsAllowed = displayMode != "Analysis Only"
 bool compactMode = displayMode == "Compact" or displayMode == "Minimal"
 bool showSignalPanel = displayMode != "Minimal" and displayMode != "Radar Focus" and displayMode != "Analysis Only"
-bool showRadarEff = enableRadar and not (beginnerMode and displayMode == "Compact") and displayMode != "Minimal" and displayMode != "Signal Focus" and displayMode != "Analysis Only" and resourceProfile != "Chart Focus" and resourceProfile != "Macro Focus"
+bool showRadarEff = not presentation and not mobile and displayMode!="Management" and enableRadar and not (beginnerMode and displayMode == "Compact") and displayMode != "Minimal" and displayMode != "Signal Focus" and displayMode != "Analysis Only" and resourceProfile != "Chart Focus" and resourceProfile != "Macro Focus"
 int radarLimit = resourceProfile == "Radar Focus" ? 10 : 6
 bool fullMacro = resourceProfile == "Macro Focus"
 bool balancedContext = resourceProfile == "Balanced"
-string panelSizeEff = panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
-
+string panelSizeEff = mobile ? size.small : panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
 float chartSeconds = timeframe.in_seconds()
 bool trendTfEnabled = chartSeconds == timeframe.in_seconds("5") ? trendOn5m : chartSeconds == timeframe.in_seconds("15") ? trendOn15m : chartSeconds == timeframe.in_seconds("60") ? trendOn1h : chartSeconds == timeframe.in_seconds("240") ? trendOn4h : chartSeconds == timeframe.in_seconds("1D") ? trendOn1d : trendOnOther
 bool showTrendlinesEff = showTrendlines and trendTfEnabled and displayMode != "Radar Focus"
-
 float atr = ta.atr(atrLen)
 float atrPct = close != 0 ? atr / close * 100 : na
 float atrPctBase = ta.sma(atrPct, 100)
@@ -367,7 +388,6 @@ float relativeVolume = volumeAvailable ? volume / ta.sma(volume, volumeLen) : na
 bool abnormalVol = volumeAvailable and relativeVolume >= abnormalVolume
 bool lowVolume = volumeAvailable and relativeVolume < 0.65
 string volumeQuality = not volumeAvailable ? "Unavailable" : isForex ? "Tick volume · proxy" : "Exchange/feed volume"
-
 float ph = ta.pivothigh(high, pivotEff, pivotEff)
 float pl = ta.pivotlow(low, pivotEff, pivotEff)
 var float lastHigh = na
@@ -380,22 +400,20 @@ var int lastLowBar = na
 var int prevLowBar = na
 var array<label> structureLabels = array.new<label>()
 var array<float> srPrices = array.new<float>()
+var array<int> srFresh = array.new_int()
 var array<int> srTouches = array.new<int>()
 var array<bool> srIsSupport = array.new<bool>()
 var array<line> srLines = array.new<line>()
 var array<int> srBrokenBar = array.new<int>()
 var array<label> srLabels = array.new<label>()
-
 f_structure_label_size() =>
     structureLabelSize == "Compact" ? size.small : structureLabelSize == "Large" ? size.large : size.normal
-
 f_add_structure(int x, float y, string txt, color clr, bool above) =>
     if showStructure and displayMode != "Radar Focus"
         label lb = label.new(x, y, txt, xloc = xloc.bar_index, style = above ? label.style_label_down : label.style_label_up, color = color.new(C_CANVAS, 100), textcolor = clr, size = f_structure_label_size())
         array.push(structureLabels, lb)
         if array.size(structureLabels) > maxStructureLabels
             label.delete(array.shift(structureLabels))
-
 f_add_level(float price, bool support, int originBar) =>
     bool merged = false
     if array.size(srPrices) > 0
@@ -404,9 +422,11 @@ f_add_level(float price, bool support, int originBar) =>
                 float combined = (array.get(srPrices, i) * array.get(srTouches, i) + price) / (array.get(srTouches, i) + 1)
                 array.set(srPrices, i, combined)
                 array.set(srTouches, i, array.get(srTouches, i) + 1)
+                srFresh.set(i,originBar)
                 merged := true
                 break
     if not merged
+        srFresh.push(originBar)
         array.push(srPrices, price)
         array.push(srTouches, 1)
         array.push(srIsSupport, support)
@@ -416,13 +436,13 @@ f_add_level(float price, bool support, int originBar) =>
         label tag = label.new(bar_index + 1, price, "", style = label.style_label_left, color = color.new(C_PANEL, 100), textcolor = color.new(C_TEXT, 100), size = size.small)
         array.push(srLabels, tag)
         if array.size(srPrices) > maxLevels
+            srFresh.shift()
             array.shift(srPrices)
             array.shift(srTouches)
             array.shift(srIsSupport)
             array.shift(srBrokenBar)
             line.delete(array.shift(srLines))
             label.delete(array.shift(srLabels))
-
 f_nearest_level(bool wantSupport) =>
     float best = na
     if array.size(srPrices) > 0
@@ -433,7 +453,6 @@ f_nearest_level(bool wantSupport) =>
             if roleMatches and priceSideMatches and (na(best) or math.abs(close - candidate) < math.abs(close - best))
                 best := candidate
     best
-
 f_level_touch_count(float level) =>
     int count = 0
     if not na(level) and array.size(srPrices) > 0
@@ -441,25 +460,31 @@ f_level_touch_count(float level) =>
             if array.get(srPrices, i) == level
                 count := array.get(srTouches, i)
     count
-
+if srFresh.size()>0
+    for j=srFresh.size()-1 to 0
+        if bar_index-srFresh.get(j)>levelLookback
+            srFresh.remove(j)
+            srPrices.remove(j)
+            srTouches.remove(j)
+            srIsSupport.remove(j)
+            srBrokenBar.remove(j)
+            line.delete(srLines.remove(j))
+            label.delete(srLabels.remove(j))
 if not na(ph)
     prevHigh := lastHigh
     prevHighBar := lastHighBar
     lastHigh := ph
     lastHighBar := bar_index - pivotEff
     f_add_structure(lastHighBar, ph, na(prevHigh) ? "SH" : ph > prevHigh ? "HH" : "LH", ph > nz(prevHigh, ph) ? C_BULL : C_BEAR, true)
-    if showLevels
-        f_add_level(ph, false, lastHighBar)
+    f_add_level(ph, false, lastHighBar)
 if not na(pl)
     prevLow := lastLow
     prevLowBar := lastLowBar
     lastLow := pl
     lastLowBar := bar_index - pivotEff
     f_add_structure(lastLowBar, pl, na(prevLow) ? "SL" : pl > prevLow ? "HL" : "LL", pl > nz(prevLow, pl) ? C_BULL : C_BEAR, false)
-    if showLevels
-        f_add_level(pl, true, lastLowBar)
-
-if showLevels and array.size(srPrices) > 0
+    f_add_level(pl, true, lastLowBar)
+if array.size(srPrices) > 0
     for i = 0 to array.size(srPrices) - 1
         float lp = array.get(srPrices, i)
         int touches = array.get(srTouches, i)
@@ -478,17 +503,22 @@ if showLevels and array.size(srPrices) > 0
         line.set_width(ln, touches >= 3 ? 2 : 1)
         bool isSupport = array.get(srIsSupport, i)
         color levelColor = isSupport ? C_BULL : C_BEAR
-        line.set_color(ln, color.new(levelColor, recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
+        bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
+        line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
         label tag = array.get(srLabels, i)
-        bool showTag = levelLabelMode != "Off"
+        bool showTag = visible and levelLabelMode != "Off"
         string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
         string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
-        label.set_x(tag, bar_index + 1)
+        int offsetX = 1
+        if i>0 and showTag
+            for j=0 to i-1
+                if math.abs(srPrices.get(j)-lp)<atr*0.4
+                    offsetX += 14
+        label.set_x(tag, bar_index + offsetX)
         label.set_y(tag, lp)
-        label.set_text(tag, showTag ? levelTagText : "")
+        label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
         label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
         label.set_textcolor(tag, color.new(levelColor, showTag ? (recentlyBroken ? 45 : 0) : 100))
-
 bool bullStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh > prevHigh and lastLow > prevLow
 bool bearStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh < prevHigh and lastLow < prevLow
 bool bosUp = not na(lastHigh) and close > lastHigh + atr * breakoutAtr and close[1] <= lastHigh + atr * breakoutAtr
@@ -499,10 +529,11 @@ bool sweepHigh = not na(lastHigh) and high > lastHigh and close < lastHigh
 bool sweepLow = not na(lastLow) and low < lastLow and close > lastLow
 bool failedBreakUp = high > nz(lastHigh, high) and close < nz(lastHigh, close)
 bool failedBreakDown = low < nz(lastLow, low) and close > nz(lastLow, close)
-bool retestUp = ta.barssince(bosUp) > 0 and ta.barssince(bosUp) <= 12 and low <= nz(lastHigh, low) + atr * 0.2 and close > nz(lastHigh, close)
-bool retestDown = ta.barssince(bosDown) > 0 and ta.barssince(bosDown) <= 12 and high >= nz(lastLow, high) - atr * 0.2 and close < nz(lastLow, close)
+int sinceUp = ta.barssince(bosUp)
+int sinceDown = ta.barssince(bosDown)
+bool retestUp = sinceUp > 0 and sinceUp <= 12 and low <= nz(lastHigh, low) + atr * 0.2 and close > nz(lastHigh, close)
+bool retestDown = sinceDown > 0 and sinceDown <= 12 and high >= nz(lastLow, high) - atr * 0.2 and close < nz(lastLow, close)
 int structureDir = bullStructure ? 1 : bearStructure ? -1 : emaFast > emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? 1 : emaFast < emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? -1 : 0
-
 if (bosUp or bosDown or chochUp or chochDown) and showStructure
     f_add_structure(bar_index, bosUp or chochUp ? low : high, chochUp or chochDown ? "CHoCH" : "BOS", chochUp or chochDown ? C_CRYPTO : C_INFO, not (bosUp or chochUp))
 var int lastSweepLabelBar = na
@@ -510,7 +541,6 @@ bool sweepLabelAllowed = na(lastSweepLabelBar) or bar_index - lastSweepLabelBar 
 if (sweepHigh or sweepLow) and showStructure and sweepLabelAllowed
     f_add_structure(bar_index, sweepHigh ? high : low, "LIQ SWEEP", C_WARN, sweepHigh)
     lastSweepLabelBar := bar_index
-
 var line upTrend = na
 var line downTrend = na
 var line channelLine = na
@@ -540,9 +570,10 @@ if showTrendlinesEff and not na(ph) and not na(prevHighBar) and lastHighBar > pr
             channelLine := line.new(prevHighBar, prevLow, lastHighBar + trendProjectionBars, prevLow + channelSlope * (lastHighBar + trendProjectionBars - prevHighBar), extend = extend.none, color = color.new(C_BEAR, 60), style = line.style_dashed)
 float upTrendNow = not na(upTrend) and bar_index <= line.get_x2(upTrend) ? line.get_price(upTrend, bar_index) : na
 float downTrendNow = not na(downTrend) and bar_index <= line.get_x2(downTrend) ? line.get_price(downTrend, bar_index) : na
+upTrendNow := lastLow>prevLow and bar_index-lastLowBar<=trendProjectionBars ? lastLow+(lastLow-prevLow)*(bar_index-lastLowBar)/(lastLowBar-prevLowBar) : na
+downTrendNow := lastHigh<prevHigh and bar_index-lastHighBar<=trendProjectionBars ? lastHigh+(lastHigh-prevHigh)*(bar_index-lastHighBar)/(lastHighBar-prevHighBar) : na
 bool trendBreakDown = not na(upTrendNow) and close < upTrendNow and close[1] >= nz(upTrendNow[1], upTrendNow)
 bool trendBreakUp = not na(downTrendNow) and close > downTrendNow and close[1] <= nz(downTrendNow[1], downTrendNow)
-
 bool asiaActive = not na(time(timeframe.period, asiaSessionEff, asiaZone))
 bool londonActive = not na(time(timeframe.period, londonSessionEff, londonZone))
 bool nyActive = not na(time(timeframe.period, nySessionEff, nyZone))
@@ -608,7 +639,6 @@ plot(showPrevSession ? prevLondonHigh : na, "Previous London High", color.new(C_
 plot(showPrevSession ? prevLondonLow : na, "Previous London Low", color.new(C_INFO, 62), 1, plot.style_linebr, display = display.pane)
 plot(showPrevSession ? prevNyHigh : na, "Previous New York High", color.new(C_WARN, 62), 1, plot.style_linebr, display = display.pane)
 plot(showPrevSession ? prevNyLow : na, "Previous New York Low", color.new(C_WARN, 62), 1, plot.style_linebr, display = display.pane)
-
 float body = math.max(math.abs(close - open), syminfo.mintick)
 float upperWick = high - math.max(open, close)
 float lowerWick = math.min(open, close) - low
@@ -642,7 +672,6 @@ string bullPatternName = morningStar ? "Morning Star" : threeSoldiers ? "Three S
 string bearPatternName = eveningStar ? "Evening Star" : threeCrows ? "Three Crows" : bearEngulf ? "Bearish Engulfing" : bearReject ? "Shooting Star / Rejection" : insideBreakDown ? "Inside-Bar Breakdown" : "Bearish Candle"
 bool bullTrigger = enablePatterns and (retestUp or londonAsiaBreakUp or nyLondonBreakUp or trendBreakUp or bullCandleAligned)
 bool bearTrigger = enablePatterns and (retestDown or londonAsiaBreakDown or nyLondonBreakDown or trendBreakDown or bearCandleAligned)
-
 var array<label> patternLabels = array.new<label>()
 if showPatternLabels and barstate.isconfirmed and (bullCandleAligned or bearCandleAligned)
     bool bullishPattern = bullCandleAligned and not bearCandleAligned
@@ -655,25 +684,29 @@ if showPatternLabels and barstate.isconfirmed and (bullCandleAligned or bearCand
 // Confirmed higher-timeframe bundle: all fields use a one-bar offset with lookahead_on.
 // The same five request contexts now carry EMA/RSI plus confirmed pivots in UDT objects.
 // UDT transport also avoids Pine's combined tuple-element ceiling.
-MtfData m1 = request.security(syminfo.tickerid, tf1, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData m2 = request.security(syminfo.tickerid, tf2, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData m3 = request.security(syminfo.tickerid, tf3, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData m4 = request.security(syminfo.tickerid, tf4, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData m5 = request.security(syminfo.tickerid, tf5, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM1 = request.security(syminfo.tickerid, tf1, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM2 = request.security(syminfo.tickerid, tf2, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM3 = request.security(syminfo.tickerid, tf3, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM4 = request.security(syminfo.tickerid, tf4, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM5 = request.security(syminfo.tickerid, tf5, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData m1 = na(rawM1) ? MtfData.new() : rawM1
+MtfData m2 = na(rawM2) ? MtfData.new() : rawM2
+MtfData m3 = na(rawM3) ? MtfData.new() : rawM3
+MtfData m4 = na(rawM4) ? MtfData.new() : rawM4
+MtfData m5 = na(rawM5) ? MtfData.new() : rawM5
 bool tf1Usable = timeframe.in_seconds(tf1) >= chartSeconds
 bool tf2Usable = timeframe.in_seconds(tf2) >= chartSeconds
 bool tf3Usable = timeframe.in_seconds(tf3) >= chartSeconds
 bool tf4Usable = timeframe.in_seconds(tf4) >= chartSeconds
 bool tf5Usable = timeframe.in_seconds(tf5) >= chartSeconds
-int mtf1 = enableMtf ? tf1Usable ? f_tf_state(m1.fast, m1.slow, m1.rsi) : 2 : 0
-int mtf2 = enableMtf ? tf2Usable ? f_tf_state(m2.fast, m2.slow, m2.rsi) : 2 : 0
-int mtf3 = enableMtf ? tf3Usable ? f_tf_state(m3.fast, m3.slow, m3.rsi) : 2 : 0
-int mtf4 = enableMtf ? tf4Usable ? f_tf_state(m4.fast, m4.slow, m4.rsi) : 2 : 0
-int mtf5 = enableMtf ? tf5Usable ? f_tf_state(m5.fast, m5.slow, m5.rsi) : 2 : 0
+int mtf1 = tf1Usable ? f_tf_state(m1.fast, m1.slow, m1.rsi) : 2
+int mtf2 = tf2Usable ? f_tf_state(m2.fast, m2.slow, m2.rsi) : 2
+int mtf3 = tf3Usable ? f_tf_state(m3.fast, m3.slow, m3.rsi) : 2
+int mtf4 = tf4Usable ? f_tf_state(m4.fast, m4.slow, m4.rsi) : 2
+int mtf5 = tf5Usable ? f_tf_state(m5.fast, m5.slow, m5.rsi) : 2
 int mtfSum = (mtf1 == 2 ? 0 : mtf1) + (mtf2 == 2 ? 0 : mtf2) + (mtf3 == 2 ? 0 : mtf3) + (mtf4 == 2 ? 0 : mtf4) + (mtf5 == 2 ? 0 : mtf5)
 int mtfAvailable = (mtf1 == 2 ? 0 : 1) + (mtf2 == 2 ? 0 : 1) + (mtf3 == 2 ? 0 : 1) + (mtf4 == 2 ? 0 : 1) + (mtf5 == 2 ? 0 : 1)
-bool mtfConflict = mtfAvailable == 0 or math.abs(mtfSum) <= 1
-
+bool mtfConflict = useMtf and (mtfAvailable == 0 or math.abs(mtfSum) <= 1)
 float dcOldLow = channelDecisionTf == "TF 1" ? m1.oldLow : channelDecisionTf == "TF 2" ? m2.oldLow : channelDecisionTf == "TF 3" ? m3.oldLow : channelDecisionTf == "TF 5" ? m5.oldLow : m4.oldLow
 float dcNewLow = channelDecisionTf == "TF 1" ? m1.newLow : channelDecisionTf == "TF 2" ? m2.newLow : channelDecisionTf == "TF 3" ? m3.newLow : channelDecisionTf == "TF 5" ? m5.newLow : m4.newLow
 int dcOldLowTime = channelDecisionTf == "TF 1" ? m1.oldLowTime : channelDecisionTf == "TF 2" ? m2.oldLowTime : channelDecisionTf == "TF 3" ? m3.oldLowTime : channelDecisionTf == "TF 5" ? m5.oldLowTime : m4.oldLowTime
@@ -695,7 +728,6 @@ bool channelBreakDown = decisionChannelAsc and close < decisionChannelEdge - atr
 bool channelBreakUp = decisionChannelDesc and close > decisionChannelEdge + atr * breakoutAtr and close[1] <= decisionChannelEdge[1] + atr * breakoutAtr
 bool channelRetestUp = decisionChannelDesc and ta.barssince(channelBreakUp) > 0 and ta.barssince(channelBreakUp) <= 12 and low <= decisionChannelEdge + atr * 0.25 and close > decisionChannelEdge
 bool channelRetestDown = decisionChannelAsc and ta.barssince(channelBreakDown) > 0 and ta.barssince(channelBreakDown) <= 12 and high >= decisionChannelEdge - atr * 0.25 and close < decisionChannelEdge
-
 var array<line> htfChannelLines = array.new<line>()
 var array<label> htfChannelLabels = array.new<label>()
 if barstate.islast
@@ -706,10 +738,18 @@ if barstate.islast
     f_draw_mtf_channel(htfChannelLines, htfChannelLabels, htfOverlayEnabled and showHtf3 and timeframe.in_seconds(tf3) > chartSeconds, f_tf_name(tf3), int(timeframe.in_seconds(tf3) * 1000), m3.oldLow, m3.oldLowTime, m3.newLow, m3.newLowTime, m3.oldHigh, m3.oldHighTime, m3.newHigh, m3.newHighTime)
     f_draw_mtf_channel(htfChannelLines, htfChannelLabels, htfOverlayEnabled and showHtf4 and timeframe.in_seconds(tf4) > chartSeconds, f_tf_name(tf4), int(timeframe.in_seconds(tf4) * 1000), m4.oldLow, m4.oldLowTime, m4.newLow, m4.newLowTime, m4.oldHigh, m4.oldHighTime, m4.newHigh, m4.newHighTime)
     f_draw_mtf_channel(htfChannelLines, htfChannelLabels, htfOverlayEnabled and showHtf5 and timeframe.in_seconds(tf5) > chartSeconds, f_tf_name(tf5), int(timeframe.in_seconds(tf5) * 1000), m5.oldLow, m5.oldLowTime, m5.newLow, m5.newLowTime, m5.oldHigh, m5.oldHighTime, m5.newHigh, m5.newHighTime)
-
 float cryptoContextScore = 0
 string cryptoNarrative = "Unavailable"
 float btcCorrelation = na
+float coverage = 0
+float btcRelative = na
+float ethBtc = na
+float fxNzd = na
+string basket = ""
+float stableMove = na
+float marketBreadth = na
+float btcShock = na
+float chartRoc = ta.roc(close,contextRocLen)
 if isCrypto and enableCrypto and resourceProfile != "Chart Focus"
     [btcDc, btcDr, btcDe, btcDa] = request.security(btcDomSymbol, timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
     [usdtDc, usdtDr, usdtDe, usdtDa] = request.security(usdtDomSymbol, timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
@@ -722,15 +762,21 @@ if isCrypto and enableCrypto and resourceProfile != "Chart Focus"
         [ethdc_, ethdr_, ethde_, ethda_] = request.security(ethDomSymbol, timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
         [ethc_, ethr_, ethe_, etha_] = request.security(ethSymbol, timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
         total3r := total3r_
-    bool chartIsBtc = str.contains(str.upper(syminfo.ticker), "BTC")
-    bool chartIsEth = str.contains(str.upper(syminfo.ticker), "ETH")
-    bool chartIsAlt = not chartIsBtc and not chartIsEth
-    float broadCrypto = (nz(total2r) > 0 ? 1.5 : -1.5) + (nz(usdtDr) < 0 ? 1.5 : -1.5) + (nz(btcr) > 0 ? 1 : -1)
-    float leadershipAdjustment = chartIsBtc ? (nz(btcDr) > 0 ? 1.5 : -0.5) : chartIsAlt ? (nz(btcDr) < 0 ? 1.5 : -1.5) : 0
-    cryptoContextScore := f_clamp(broadCrypto + leadershipAdjustment, -contextWeight, contextWeight)
-    cryptoNarrative := nz(usdtDr) > 0 and nz(total2r) < 0 ? "Altcoins under pressure" : chartIsAlt and nz(total2r) > nz(btcr) and nz(btcDr) < 0 ? "Possible altcoin rotation" : chartIsBtc and nz(btcr) > 0 and nz(btcDr) > 0 ? "BTC leadership" : nz(usdtDr) < 0 and nz(total2r) > 0 ? "Risk returning to crypto" : "Crypto context conflicted"
+        ethBtc := ethc_/btcc
+    bool chartIsBtc = syminfo.basecurrency=="BTC"
+    bool chartIsAlt = not chartIsBtc and syminfo.basecurrency!="ETH"
+    coverage := 25*(f_pct(not na(total2r))+f_pct(not na(usdtDr))+f_pct(not na(btcr))+f_pct(not na(btcDr)))
+    btcShock := btca>0 ? math.abs(btcc-btcc[1])/btca : na
+    if fullMacro
+        float secondMove = request.security(stableFeed,timeframe.period,ta.roc(close,contextRocLen),ignore_invalid_symbol=true,calc_bars_count=requestBars)
+        stableMove := usdtDr+secondMove
+        marketBreadth := total3r-total2r
+    btcRelative := chartRoc-btcr
+    float broadCrypto = f_signed(total2r,1.5)-f_signed(usdtDr,1.5)+f_signed(btcr,1)
+    float leadershipAdjustment = f_signed(btcDr,chartIsBtc ? 1.5 : chartIsAlt ? -1.5 : 0)
+    cryptoContextScore := f_clamp(broadCrypto+leadershipAdjustment-f_signed(stableMove,0.5)+f_signed(marketBreadth,chartIsAlt ? 0.5 : 0),-contextWeight,contextWeight)
+    cryptoNarrative := coverage<100 ? "Partial feed" : usdtDr>0 and total2r<0 ? "Altcoin pressure" : chartIsAlt and total2r>btcr and btcDr<0 ? "Alt rotation" : btcr==0 ? "Flat BTC" : btcr>0 ? "BTC rising" : "BTC falling"
     btcCorrelation := ta.correlation(close, btcc, 50)
-
 float fxContextScore = 0
 string fxNarrative = "Unavailable"
 float baseStrength = na
@@ -738,18 +784,21 @@ float quoteStrength = na
 if isForex and enableForex and resourceProfile != "Chart Focus"
     string b = syminfo.basecurrency
     string q = syminfo.currency
-    [eurusd, eurusdR, euE, euA] = request.security(fxPrefix + "EURUSD", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    [gbpusd, gbpusdR, guE, guA] = request.security(fxPrefix + "GBPUSD", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    [usdjpy, usdjpyR, ujE, ujA] = request.security(fxPrefix + "USDJPY", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    [audusd, audusdR, auE, auA] = request.security(fxPrefix + "AUDUSD", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    [usdcad, usdcadR, ucE, ucA] = request.security(fxPrefix + "USDCAD", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    [usdchf, usdchfR, ufE, ufA] = request.security(fxPrefix + "USDCHF", timeframe.period, f_context_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
-    float usd = (-nz(eurusdR) - nz(gbpusdR) + nz(usdjpyR) - nz(audusdR) + nz(usdcadR) + nz(usdchfR)) / 6
-    baseStrength := f_currency_strength(b, usd, nz(eurusdR), nz(gbpusdR), -nz(usdjpyR), nz(audusdR), -nz(usdcadR), -nz(usdchfR))
-    quoteStrength := f_currency_strength(q, usd, nz(eurusdR), nz(gbpusdR), -nz(usdjpyR), nz(audusdR), -nz(usdcadR), -nz(usdchfR))
-    fxContextScore := f_clamp((baseStrength - quoteStrength) / 2, -contextWeight, contextWeight)
-    fxNarrative := b + " " + (baseStrength > quoteStrength ? "stronger" : "weaker") + " than " + q
-
+    eurusdR = request.security(fxPrefix + "EURUSD", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    gbpusdR = request.security(fxPrefix + "GBPUSD", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    usdjpyR = request.security(fxPrefix + "USDJPY", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    audusdR = request.security(fxPrefix + "AUDUSD", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    usdcadR = request.security(fxPrefix + "USDCAD", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    usdchfR = request.security(fxPrefix + "USDCHF", timeframe.period, f_fx(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    fxNzd := request.security(fxPrefix+"NZDUSD",timeframe.period,f_fx(),ignore_invalid_symbol=true,calc_bars_count=requestBars)
+    int cnt = f_pct(not na(eurusdR))+f_pct(not na(gbpusdR))+f_pct(not na(usdjpyR))+f_pct(not na(audusdR))+f_pct(not na(usdcadR))+f_pct(not na(usdchfR))+f_pct(not na(fxNzd))
+    coverage := cnt*100.0/7
+    float usd = cnt>0 ? (-nz(eurusdR)-nz(gbpusdR)+nz(usdjpyR)-nz(audusdR)+nz(usdcadR)+nz(usdchfR)-nz(fxNzd))/cnt : na
+    baseStrength := b=="NZD" ? fxNzd : f_currency_strength(b,usd,eurusdR,gbpusdR,-usdjpyR,audusdR,-usdcadR,-usdchfR)
+    quoteStrength := q=="NZD" ? fxNzd : f_currency_strength(q,usd,eurusdR,gbpusdR,-usdjpyR,audusdR,-usdcadR,-usdchfR)
+    fxContextScore := f_clamp(nz(baseStrength-quoteStrength)/2,-contextWeight,contextWeight)
+    fxNarrative := na(baseStrength-quoteStrength) ? "Unavailable" : b+(baseStrength>quoteStrength ? " > " : baseStrength<quoteStrength ? " < " : " = ")+q
+    basket := "EU "+f_fmt(eurusdR)+" GB "+f_fmt(gbpusdR)+" JP "+f_fmt(-usdjpyR)+" AU "+f_fmt(audusdR)+" US "+f_fmt(usd)+" CA "+f_fmt(-usdcadR)+" CH "+f_fmt(-usdchfR)+" NZ "+f_fmt(fxNzd)
 float globalContextScore = 0
 string globalNarrative = "Reduced by profile"
 if enableGlobal and (balancedContext or fullMacro)
@@ -768,13 +817,16 @@ if enableGlobal and (balancedContext or fullMacro)
         y10r := y10r_
         y2r := y2r_
         goldr := goldr_
-    float equityRisk = (nz(spxr) > 0 ? 2 : -2) + (nz(vixr) < 0 ? 1.5 : -1.5)
+    float equityRisk = f_signed(spxr,2)-f_signed(vixr,1.5)
     bool goldLike = str.contains(str.upper(syminfo.ticker), "GOLD") or str.contains(str.upper(syminfo.ticker), "XAU")
     bool usdLike = str.contains(str.upper(syminfo.ticker), "DXY")
     bool equityLike = isStock or marketType == "Index"
-    globalContextScore := f_clamp(goldLike ? (nz(dxyr) < 0 ? 2 : -2) + (nz(vixr) > 0 ? 1 : -1) : usdLike ? (nz(dxyr) > 0 ? 3 : -3) : equityLike ? equityRisk : 0, -contextWeight, contextWeight)
-    globalNarrative := goldLike ? (nz(dxyr) < 0 ? "Gold tailwind · USD softer" : "Gold headwind · USD firmer") : usdLike ? (nz(dxyr) > 0 ? "USD strength" : "USD weakness") : equityLike and nz(vixr) > 0 and nz(spxr) < 0 ? "Risk-off · equity pressure" : equityLike and nz(vixr) < 0 and nz(spxr) > 0 ? "Risk-on · volatility easing" : "Intermarket context not mapped to this asset"
-
+    globalContextScore := f_clamp(goldLike ? -f_signed(dxyr,2)+f_signed(vixr,1)-f_signed(y10r,1) : usdLike ? f_signed(dxyr,3) : equityLike ? equityRisk : 0,-contextWeight,contextWeight)
+    if isForex
+        fxContextScore := f_clamp(fxContextScore+f_signed(dxyr,syminfo.basecurrency=="USD" ? 1 : syminfo.currency=="USD" ? -1 : 0),-contextWeight,contextWeight)
+    if not isForex and not isCrypto
+        coverage := (f_pct(not na(dxyr))+f_pct(not na(spxr))+f_pct(not na(vixr)))*100.0/3
+    globalNarrative := na(dxyr) or dxyr==0 ? "USD unavailable / flat" : goldLike ? (nz(dxyr) < 0 ? "Gold tailwind · USD softer" : "Gold headwind · USD firmer") : usdLike ? (nz(dxyr) > 0 ? "USD strength" : "USD weakness") : equityLike and nz(vixr) > 0 and nz(spxr) < 0 ? "Risk-off · equity pressure" : equityLike and nz(vixr) < 0 and nz(spxr) > 0 ? "Risk-on · volatility easing" : "Intermarket context not mapped to this asset"
 float econ1 = na
 float econ2 = na
 float stockRevenue = na
@@ -787,94 +839,227 @@ if enableEconomic and fullMacro
 if isStock and enableStockFinancials and fullMacro
     stockRevenue := request.financial(syminfo.tickerid, "TOTAL_REVENUE", "FQ", gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
     stockNetIncome := request.financial(syminfo.tickerid, "NET_INCOME", "FQ", gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
-
 bool event1Active = f_in_event(event1Time) and f_market_matches(event1Market)
 bool event2Active = f_in_event(event2Time) and f_market_matches(event2Market)
 bool event3Active = f_in_event(event3Time) and f_market_matches(event3Market)
 bool highEventRisk = event1Active and event1Impact == "High" or event2Active and event2Impact == "High" or event3Active and event3Impact == "High"
-int highTime1 = event1Impact == "High" and event1Time > 0 and f_market_matches(event1Market) ? event1Time : 0
-int highTime2 = event2Impact == "High" and event2Time > 0 and f_market_matches(event2Market) ? event2Time : 0
-int highTime3 = event3Impact == "High" and event3Time > 0 and f_market_matches(event3Market) ? event3Time : 0
+int highTime1 = event1Impact == "High" and event1Time > 0 and event1Time <= time_close and f_market_matches(event1Market) ? event1Time : 0
+int highTime2 = event2Impact == "High" and event2Time > 0 and event2Time <= time_close and f_market_matches(event2Market) ? event2Time : 0
+int highTime3 = event3Impact == "High" and event3Time > 0 and event3Time <= time_close and f_market_matches(event3Market) ? event3Time : 0
 int latestHighEventTime = math.max(highTime1, math.max(highTime2, highTime3))
-int barsAfterHighEvent = latestHighEventTime > 0 ? ta.barssince(time[1] < latestHighEventTime and time >= latestHighEventTime) : na
+int barsAfterHighEvent = ta.barssince(latestHighEventTime>0 and nz(latestHighEventTime[1])!=latestHighEventTime)
 bool postEventSafetyHold = eventBehavior == "Hard Blackout" and not na(barsAfterHighEvent) and barsAfterHighEvent >= 0 and barsAfterHighEvent < postEventClosedBars
 bool eventBlackout = highEventRisk and (eventBehavior == "Hard Blackout" or eventBehavior == "Block Candidate") or postEventSafetyHold
 bool anyEventConfigured = event1Time > 0 or event2Time > 0 or event3Time > 0
-string eventName = event1Active ? event1Name : event2Active ? event2Name : event3Active ? event3Name : ""
-int eventTime = event1Active ? event1Time : event2Active ? event2Time : event3Active ? event3Time : 0
-string eventForecast = event1Active ? event1Forecast : event2Active ? event2Forecast : event3Active ? event3Forecast : ""
-string eventPrevious = event1Active ? event1Previous : event2Active ? event2Previous : event3Active ? event3Previous : ""
+string eventName = event1Active and event1Impact=="High" ? event1Name : event2Active and event2Impact=="High" ? event2Name : event3Active and event3Impact=="High" ? event3Name : event1Active ? event1Name : event2Active ? event2Name : event3Active ? event3Name : ""
+int eventTime = event1Active and event1Impact=="High" ? event1Time : event2Active and event2Impact=="High" ? event2Time : event3Active and event3Impact=="High" ? event3Time : event1Active ? event1Time : event2Active ? event2Time : event3Active ? event3Time : 0
+string eventForecast = event1Active and event1Impact=="High" ? event1Forecast : event2Active and event2Impact=="High" ? event2Forecast : event3Active and event3Impact=="High" ? event3Forecast : event1Active ? event1Forecast : event2Active ? event2Forecast : event3Active ? event3Forecast : ""
+string eventPrevious = event1Active and event1Impact=="High" ? event1Previous : event2Active and event2Impact=="High" ? event2Previous : event3Active and event3Impact=="High" ? event3Previous : event1Active ? event1Previous : event2Active ? event2Previous : event3Active ? event3Previous : ""
 string eventStatus = not anyEventConfigured ? "NO MANUAL EVENT CONFIGURED" : postEventSafetyHold ? "POST-EVENT HOLD · " + str.tostring(math.max(0, postEventClosedBars - barsAfterHighEvent)) + " BARS" : highEventRisk and timenow < eventTime ? "HIGH IMPACT IN " + str.tostring(math.max(0, math.round((eventTime - timenow) / 60000))) + "m" : highEventRisk and timenow >= eventTime ? "EVENT BLACKOUT ACTIVE" : event1Active or event2Active or event3Active ? "EVENT RISK ACTIVE" : "NO ACTIVE EVENT WINDOW"
 float eventMoveAtr = eventTime > 0 and time >= eventTime ? (close - ta.valuewhen(time[1] < eventTime and time >= eventTime, open, 0)) / atr : na
 string eventReaction = na(eventMoveAtr) ? "Observed reaction pending" : math.abs(eventMoveAtr) < 0.5 ? "Muted observed reaction" : eventMoveAtr > 0 ? "Observed move up · " + str.tostring(eventMoveAtr, "#.##") + " ATR" : "Observed move down · " + str.tostring(math.abs(eventMoveAtr), "#.##") + " ATR"
 int eventBarsSince = eventTime > 0 ? ta.barssince(time[1] < eventTime and time >= eventTime) : na
 string reactionState = not na(eventBarsSince) and eventBarsSince >= reactionBars ? math.sign(close - nz(ta.valuewhen(time[1] < eventTime and time >= eventTime, close, 0), close)) == math.sign(nz(eventMoveAtr)) ? "continued" : "faded" : "developing"
+float oiDelta = na
+float funding = na
+if isCrypto and enableCrypto and resourceProfile!="Chart Focus"
+    if hasDerivatives and oiFeed!=""
+        oiDelta := request.security(oiFeed,timeframe.period,ta.roc(close,contextRocLen),ignore_invalid_symbol=true,calc_bars_count=requestBars)
+    if hasDerivatives and fundingFeed!=""
+        funding := request.security(fundingFeed,timeframe.period,close,ignore_invalid_symbol=true,calc_bars_count=requestBars)
+string flowState = na(oiDelta) ? "OI unavailable" : chartRoc*oiDelta<0 ? "OI divergence" : "OI aligned"
+
+var float dayTop = na
+var float dayBot = na
+var float dOpen = na
+var float dHigh = na
+var float dLow = na
+var float wOpen = na
+var float weekTop = na
+var float weekBot = na
+var float wHigh = na
+var float wLow = na
+var array<float> ranges = array.new_float()
+if timeframe.change("D") or na(dayTop)
+    dHigh := dayTop
+    dLow := dayBot
+    if not na(dHigh)
+        ranges.push(dHigh-dLow)
+        if ranges.size()>14
+            ranges.shift()
+    dOpen := open
+    dayTop := high
+    dayBot := low
+if timeframe.change("W") or na(weekTop)
+    wHigh := weekTop
+    wLow := weekBot
+    wOpen := open
+    weekTop := high
+    weekBot := low
+dayTop := math.max(dayTop,high)
+dayBot := math.min(dayBot,low)
+weekTop := math.max(weekTop,high)
+weekBot := math.min(weekBot,low)
+float adr = ranges.avg()
+float usedAdr = adr>0 ? 100*(dayTop-dayBot)/adr : na
+bool rollover = isForex and timeframe.isintraday and hour(time,"America/New_York")==17
+bool weekend = isCrypto and (dayofweek==dayofweek.saturday or dayofweek==dayofweek.sunday)
+bool killZone = timeframe.isintraday and (hour(time,"Europe/London")==8 or hour(time,"America/New_York")==9)
+var float rangeTop = na
+var float rangeBot = na
+if timeframe.change("D") or na(rangeTop) or (nyActive and not nyActive[1])
+    rangeTop := high
+    rangeBot := low
+float innerHigh = ta.highest(high,5)[1]
+float innerLow = ta.lowest(low,5)[1]
+bool eqHigh = math.abs(lastHigh-prevHigh)<atr*0.15
+bool eqLow = math.abs(lastLow-prevLow)<atr*0.15
+float midpoint = (lastHigh+lastLow)/2
+float osc = ta.rsi(close,14)
+[mac,macSignal,hist] = ta.macd(close,12,26,9)
+float lowOsc = ta.valuewhen(not na(pl),osc[pivotEff],1)
+float highOsc = ta.valuewhen(not na(ph),osc[pivotEff],1)
+float lowMac = ta.valuewhen(not na(pl),mac[pivotEff],1)
+float highMac = ta.valuewhen(not na(ph),mac[pivotEff],1)
+bool divUp = not na(pl) and (pl<prevLow and (osc[pivotEff]>lowOsc or mac[pivotEff]>lowMac) or pl>prevLow and osc[pivotEff]<lowOsc)
+bool divDn = not na(ph) and (ph>prevHigh and (osc[pivotEff]<highOsc or mac[pivotEff]<highMac) or ph<prevHigh and osc[pivotEff]>highOsc)
+bool impulsive = math.abs(close-open)>atr*1.25
+bool squeeze = ta.stdev(close,20)*4<atr*3
+[plusDI,minusDI,adx] = ta.dmi(14,14)
+bool chop = adx<17 and not squeeze
+bool quiet = lowVolume or lowLiquidity
+bool rev = chochUp or chochDown or divUp or divDn
+string regime = postEventSafetyHold ? "Post news" : highEventRisk or atrPct>atrPctBase*3 ? "Abnormal" : excessiveVol ? "Expansion" : squeeze ? "Compression" : quiet ? "Thin" : rev ? "Reversal?" : chop ? "Choppy" : structureDir==0 ? "Range" : (adx>=25 ? "Strong " : "Weak ")+(structureDir>0 ? "up" : "down")
+type Band
+    float hi
+    float lo
+    int side
+    int born
+    bool flipped
+    box art
+method updateBand(Band z,bool createZone,float hi,float lo,int dir) =>
+    if createZone
+        box.delete(z.art)
+        z.hi := hi
+        z.lo := lo
+        z.side := dir
+        z.born := bar_index
+        z.flipped := false
+        if mapZones
+            z.art := box.new(bar_index,hi,bar_index+1,lo,border_color=na,bgcolor=color.new(dir>0 ? C_BULL : C_BEAR,91))
+    else if z.side!=0
+        if bar_index-z.born>staleBars
+            z.side := 0
+            box.delete(z.art)
+        else if z.side>0 ? close<z.lo : close>z.hi
+            z.side := z.flipped ? 0 : -z.side
+            z.flipped := true
+            if z.side==0
+                box.delete(z.art)
+            else if mapZones
+                z.art.set_bgcolor(color.new(C_WARN,90))
+        if z.side!=0 and mapZones
+            z.art.set_right(bar_index+1)
+    z.side!=0 and bar_index>z.born and high>=z.lo and low<=z.hi ? z.side : 0
+var Band gapZone = Band.new(na,na,0,0,false,na)
+var Band orderZone = Band.new(na,na,0,0,false,na)
+int gapTest = gapZone.updateBand(low>high[2] or high<low[2],low>high[2] ? low : low[2],low>high[2] ? high[2] : high,low>high[2] ? 1 : -1)
+int orderTest = orderZone.updateBand(impulsive and (bosUp and close[1]<open[1] or bosDown and close[1]>open[1]),high[1],low[1],bosUp ? 1 : -1)
+bool crossVwapUp = ta.crossover(close,vwapValue)
+bool crossVwapDn = ta.crossunder(close,vwapValue)
+f_play(int dir) =>
+    bool up = dir>0
+    bool reject = up ? close>open : close<open
+    bool impulseBreak = up ? close>innerHigh : close<innerLow
+    bool raid = up ? sweepLow : sweepHigh
+    bool asiaRaid = up ? low<prevAsiaLow and close>prevAsiaLow : high>prevAsiaHigh and close<prevAsiaHigh
+    bool htfTouch = up ? nearChannelSupport : nearChannelResistance
+    bool londonBreak = up ? londonAsiaBreakUp : londonAsiaBreakDown
+    bool vwapTurn = up ? crossVwapUp : crossVwapDn
+    bool tlBreak = up ? trendBreakUp[1] and low<=downTrendNow and close>downTrendNow : trendBreakDown[1] and high>=upTrendNow and close<upTrendNow
+    not extraSetups or not reject ? "" : nyActive and raid ? "NY Reversal" : londonActive and asiaRaid ? "Asia Sweep" : londonBreak ? "London Breakout" : raid ? "Failed Breakout" : gapTest==dir ? (gapZone.flipped ? "Inverse FVG" : "FVG Retest") : orderTest==dir ? (orderZone.flipped ? "Breaker" : "Order Block") : tlBreak ? "Trendline Retest" : htfTouch ? "HTF Reversal" : vwapTurn ? "VWAP Reclaim" : squeeze[1] and impulseBreak ? "Squeeze Breakout" : impulsive and impulseBreak ? "Momentum" : (chop or structureDir==0) and (up ? nearSupport : nearResistance) ? "Range Reversal" : ""
+string playL = f_play(1)
+string playS = f_play(-1)
 
 // Decision engine: a candidate must pass independent Context → Location → Trigger → Economics gates.
 // EMA is supporting context only; it cannot produce a candidate by itself.
-float tentativeLongStop = (not na(nearestSupport) ? nearestSupport : nz(lastLow, low)) - atr * 0.20
-float tentativeShortStop = (not na(nearestResistance) ? nearestResistance : nz(lastHigh, high)) + atr * 0.20
-float tentativeLongRisk = math.abs(close - tentativeLongStop)
-float tentativeShortRisk = math.abs(tentativeShortStop - close)
-float tentativeLongTarget = not na(nearestResistance) and nearestResistance > close ? nearestResistance : close + tentativeLongRisk * 2.5
-float tentativeShortTarget = not na(nearestSupport) and nearestSupport < close ? nearestSupport : close - tentativeShortRisk * 2.5
+float tentativeLongStop = math.round_to_mintick((not na(nearestSupport) ? nearestSupport : nz(lastLow, low)) - atr * 0.20)
+float tentativeShortStop = math.round_to_mintick((not na(nearestResistance) ? nearestResistance : nz(lastHigh, high)) + atr * 0.20)
+float tentativeLongRisk = (close - tentativeLongStop)
+float tentativeShortRisk = (tentativeShortStop - close)
+float tentativeLongTarget = math.round_to_mintick(not na(nearestResistance) and nearestResistance > close ? nearestResistance : close + tentativeLongRisk * 2.5)
+float tentativeShortTarget = math.round_to_mintick(not na(nearestSupport) and nearestSupport < close ? nearestSupport : close - tentativeShortRisk * 2.5)
 float tentativeCost = close * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
-float tentativeLongNetRR = tentativeLongRisk > 0 ? (math.abs(tentativeLongTarget - close) * contractMultiplier - tentativeCost) / (tentativeLongRisk * contractMultiplier + tentativeCost) : na
-float tentativeShortNetRR = tentativeShortRisk > 0 ? (math.abs(close - tentativeShortTarget) * contractMultiplier - tentativeCost) / (tentativeShortRisk * contractMultiplier + tentativeCost) : na
+float tentativeLongNetRR = tentativeLongRisk > 0 ? (math.abs(tentativeLongTarget - close) - tentativeCost) / (tentativeLongRisk + tentativeCost) : na
+float tentativeShortNetRR = tentativeShortRisk > 0 ? (math.abs(close - tentativeShortTarget) - tentativeCost) / (tentativeShortRisk + tentativeCost) : na
 bool longStopTooWide = tentativeLongRisk > atr * maxStopAtr
 bool shortStopTooWide = tentativeShortRisk > atr * maxStopAtr
-bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide)
-bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide)
-bool longContext = structureDir > 0 and mtfSum >= 1
-bool shortContext = structureDir < 0 and mtfSum <= -1
+bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide) and tentativeLongRisk>=syminfo.mintick and math.abs(tentativeLongTarget-close)>1.5*tentativeLongRisk+syminfo.mintick
+bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide) and tentativeShortRisk>=syminfo.mintick and math.abs(tentativeShortTarget-close)>1.5*tentativeShortRisk+syminfo.mintick
+bool longContext = structureDir > 0 and (not useMtf or mtfSum >= 1)
+bool shortContext = structureDir < 0 and (not useMtf or mtfSum <= -1)
 bool longLocation = nearSupport or nearChannelSupport
 bool shortLocation = nearResistance or nearChannelResistance
-bool longTrigger = bullCandleAligned or retestUp or channelRetestUp or londonAsiaBreakUp or trendBreakUp
-bool shortTrigger = bearCandleAligned or retestDown or channelRetestDown or londonAsiaBreakDown or trendBreakDown
-bool longSweepPlaybook = sweepLow and bullCandleAligned and (structureDir >= 0 or mtfSum >= 0)
-bool shortSweepPlaybook = sweepHigh and bearCandleAligned and (structureDir <= 0 or mtfSum <= 0)
+bool longTrigger = bullCandleAligned or retestUp or channelRetestUp or londonAsiaBreakUp or trendBreakUp or playL!=""
+bool shortTrigger = bearCandleAligned or retestDown or channelRetestDown or londonAsiaBreakDown or trendBreakDown or playS!=""
+bool longSweepPlaybook = sweepLow and bullCandleAligned and (structureDir >= 0 or useMtf and mtfSum >= 0)
+bool shortSweepPlaybook = sweepHigh and bearCandleAligned and (structureDir <= 0 or useMtf and mtfSum <= 0)
 bool longBreakRetestPlaybook = (retestUp or channelRetestUp) and longContext
 bool shortBreakRetestPlaybook = (retestDown or channelRetestDown) and shortContext
 bool longTrendPullbackPlaybook = longContext and longLocation and longTrigger
 bool shortTrendPullbackPlaybook = shortContext and shortLocation and shortTrigger
-bool longSetupReady = longTrendPullbackPlaybook or longBreakRetestPlaybook or longSweepPlaybook
-bool shortSetupReady = shortTrendPullbackPlaybook or shortBreakRetestPlaybook or shortSweepPlaybook
-string longPlaybookName = longSweepPlaybook ? "Liquidity Sweep Reversal" : longBreakRetestPlaybook ? "Breakout Retest" : "Trend Pullback"
-string shortPlaybookName = shortSweepPlaybook ? "Liquidity Sweep Reversal" : shortBreakRetestPlaybook ? "Breakout Retest" : "Trend Pullback"
+bool longSetupReady = longTrendPullbackPlaybook or longBreakRetestPlaybook or longSweepPlaybook or playL!="" and (not useMtf or mtfSum>=0)
+bool shortSetupReady = shortTrendPullbackPlaybook or shortBreakRetestPlaybook or shortSweepPlaybook or playS!="" and (not useMtf or mtfSum<=0)
+string longPlaybookName = playL!="" ? playL : longSweepPlaybook ? "Liquidity Sweep Reversal" : longBreakRetestPlaybook ? "Breakout Retest" : "Trend Pullback"
+string shortPlaybookName = playS!="" ? playS : shortSweepPlaybook ? "Liquidity Sweep Reversal" : shortBreakRetestPlaybook ? "Breakout Retest" : "Trend Pullback"
+longSetupReady := longSetupReady and (playFilter=="All" or str.contains(str.lower(longPlaybookName),str.lower(playFilter))) and (not useMtf or mtfAvailable>0 and mtfSum>=0)
+shortSetupReady := shortSetupReady and (playFilter=="All" or str.contains(str.lower(shortPlaybookName),str.lower(playFilter))) and (not useMtf or mtfAvailable>0 and mtfSum<=0)
 float participationScore = abnormalVol ? 10 : volumeAvailable and relativeVolume >= 1 ? 7 : not volumeAvailable ? 3 : 0
-float timingScore = overlapActive ? 5 : londonActive or nyActive ? 4 : asiaActive ? 2 : 0
-float directionalContext = isCrypto ? cryptoContextScore : isForex ? fxContextScore : globalContextScore
-float longScore = (longContext ? 20 : 0) + (longLocation ? 20 : 0) + (longTrigger ? 20 : 0) + participationScore + timingScore + math.max(0, directionalContext) + (longEconomicsPass ? 20 : 0)
-float shortScore = (shortContext ? 20 : 0) + (shortLocation ? 20 : 0) + (shortTrigger ? 20 : 0) + participationScore + timingScore + math.max(0, -directionalContext) + (shortEconomicsPass ? 20 : 0)
-if lowVolume
-    longScore -= 7
-    shortScore -= 7
-if excessiveVol or highEventRisk and eventBehavior == "Reduce Score"
-    longScore -= excessiveVol ? 8 : eventPenaltyInput
-    shortScore -= excessiveVol ? 8 : eventPenaltyInput
+float timingScore = not showSessions or not timeframe.isintraday ? 0 : overlapActive ? 5 : londonActive or nyActive ? 4 : asiaActive ? 2 : 0
+float directionalContext = str.contains(syminfo.ticker,"XAU") ? globalContextScore : isCrypto ? cryptoContextScore : isForex ? fxContextScore : globalContextScore
+int locationAgeL = nz(ta.barssince(not longLocation),0)
+int locationAgeS = nz(ta.barssince(not shortLocation),0)
+float deduction = (lowVolume ? 7 : 0)+(excessiveVol ? 8 : 0)+(highEventRisk and eventBehavior=="Reduce Score" ? eventPenaltyInput : 0)+(chop ? 3 : 0)+(rollover or weekend and quiet ? 4 : 0)
+float locWeight = chop or isForex ? 20 : 15
+float trendWeight = 35-locWeight
+f_score(int dir,bool loc,bool trigger,bool eco) =>
+    float alignment = not useMtf ? 7.5 : mtfAvailable>0 ? 15.0*math.max(0,dir*mtfSum)/mtfAvailable : 0
+    float aging = math.min(8.0,8.0*(dir>0 ? locationAgeL : locationAgeS)/staleBars)
+    (structureDir==dir ? trendWeight : 0)+(loc ? locWeight : 0)+(trigger ? 15 : 0)+(eco ? 15 : 0)+alignment+participationScore+timingScore+dir*directionalContext-deduction-aging
+float longScore = f_score(1,longLocation,longTrigger,longEconomicsPass)
+float shortScore = f_score(-1,shortLocation,shortTrigger,shortEconomicsPass)
 longScore := f_clamp(longScore, 0, 100)
 shortScore := f_clamp(shortScore, 0, 100)
-
-int rawDirection = longSetupReady and longEconomicsPass and (not shortSetupReady or longScore > shortScore) ? 1 : shortSetupReady and shortEconomicsPass ? -1 : 0
+bool goodL = longSetupReady and longEconomicsPass
+bool goodS = shortSetupReady and shortEconomicsPass
+int rawDirection = goodL and goodS ? (longScore>shortScore ? 1 : longScore<shortScore ? -1 : 0) : goodL ? 1 : goodS ? -1 : 0
 float rawScore = rawDirection > 0 ? longScore : rawDirection < 0 ? shortScore : math.max(longScore, shortScore)
 string rawSetupName = rawDirection > 0 ? longPlaybookName : rawDirection < 0 ? shortPlaybookName : "No Complete Setup"
 string waitingFor = rawDirection != 0 ? "Ready" : longContext and longLocation ? "WAIT FOR BULLISH TRIGGER" : shortContext and shortLocation ? "WAIT FOR BEARISH TRIGGER" : longContext ? "WAIT FOR LONG LOCATION" : shortContext ? "WAIT FOR SHORT LOCATION" : "WAIT FOR CONTEXT"
-bool barConfirmed = not confirmClose or barstate.isconfirmed
+bool barConfirmed = barstate.isconfirmed
 bool blockedByEvent = eventBlackout
 var int candidatesToday = 0
 var int consecutiveStops = 0
 var int lastStopBar = na
 var float plannedRiskToday = 0
+var float dayNet = 0
+var float weekNet = 0
+if timeframe.change("W")
+    weekNet := 0
 bool newTradingDay = ta.change(time("D")) != 0
 if newTradingDay
     candidatesToday := 0
     plannedRiskToday := 0
-float configuredRiskCapital = riskMode == "Percentage" ? accountBalance * riskPct / 100 : fixedRisk
+    dayNet := 0
+float configuredRiskCapital = (riskMode == "Percentage" ? accountBalance * riskPct / 100 : fixedRisk) * (consecutiveStops>0 ? 0.5 : 1)
 bool dailyPlanLimit = candidatesToday >= maxCandidatesPerDay
 bool dailyRiskLimit = plannedRiskToday + configuredRiskCapital > accountBalance * dailyRiskBudgetPct / 100
 bool stopStreakCooldown = consecutiveStops >= maxConsecutiveStops and not na(lastStopBar) and bar_index - lastStopBar < stopCooldownBars
-string guardrailReason = eventBlackout ? eventStatus : dailyPlanLimit ? "DAILY PLAN LIMIT" : dailyRiskLimit ? "DAILY RISK BUDGET" : stopStreakCooldown ? "STOP-STREAK COOLDOWN" : ""
-bool candidate = signalsAllowed and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown
+float proposedQty = f_qty(configuredRiskCapital,rawDirection>0 ? tentativeLongRisk : tentativeShortRisk,tentativeCost)
+bool lossLock = dayNet<=-accountBalance*lossPct/100 or weekNet<=-accountBalance*weeklyPct/100
+bool configLock = na(conversion) or conversion<=0 or accountBalance<=0 or rawDirection!=0 and proposedQty<=0 or partOne+partTwo>100 or not chart.is_standard
+string guardrailReason = configLock ? "CHECK SIZE / SPLITS / CHART" : lossLock ? "MODEL LOSS LIMIT" : eventBlackout ? eventStatus : dailyPlanLimit ? "DAILY PLAN LIMIT" : dailyRiskLimit ? "DAILY RISK BUDGET" : stopStreakCooldown ? "STOP-STREAK COOLDOWN" : ""
+bool candidate = signalsAllowed and not (rawDirection<0 and close<=math.max(close-tentativeShortTarget+tentativeShortRisk,tentativeShortRisk*3.5)) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
 bool earlyWatch = signalsAllowed and (longContext and longLocation or shortContext and shortLocation) and not candidate
 // A WATCH has no finished candidate direction yet. Show the stronger provisional side so its gate count is useful instead of misleadingly reading 1/5.
 int assessmentDirection = rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
@@ -885,7 +1070,7 @@ bool economicsGate = assessmentDirection > 0 ? longEconomicsPass : assessmentDir
 bool safetyGate = guardrailReason == ""
 int readinessCount = (contextGate ? 1 : 0) + (locationGate ? 1 : 0) + (triggerGate ? 1 : 0) + (economicsGate ? 1 : 0) + (safetyGate ? 1 : 0)
 string readinessText = "C" + (contextGate ? "✓" : "·") + " L" + (locationGate ? "✓" : "·") + " T" + (triggerGate ? "✓" : "·") + " E" + (economicsGate ? "✓" : "·") + " S" + (safetyGate ? "✓" : "!")
-string qualityText = rawDirection == 0 ? (assessmentDirection > 0 ? "LONG WATCH" : assessmentDirection < 0 ? "SHORT WATCH" : "WATCH") : readinessCount == 5 and rawScore >= 80 ? "QUALITY A" : readinessCount == 5 and rawScore >= minScoreEff ? "QUALITY B" : "WATCH"
+string qualityText = not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
 
 var string signalState = "None"
 var int signalDirection = 0
@@ -913,11 +1098,30 @@ bool target2Now = false
 bool target3Now = false
 bool ambiguousBar = false
 
+var float initialStop = na
+var float initialUnits = na
+var float remaining = na
+var float modelPnl = 0
+var float fixedCost = na
+var string lockedWhy = ""
+var string lockedWhere = ""
+var string planId = ""
+var int started = na
+var float excursionHi = na
+var float excursionLo = na
+var string entryRegime = ""
+var string entrySession = ""
+float exitDelta = 0
+float stopBefore = stop
+
 bool activeState = signalState == "Candidate" or signalState == "Confirmed" or signalState == "Active Plan" or signalState == "TP1 Hit" or signalState == "Protected" or signalState == "TP2 Hit" or signalState == "Runner"
 bool cooldownPassed = na(lastPlanEndBar) or bar_index - lastPlanEndBar >= reentryCooldownBars
-bool currentFreshTrigger = rawDirection > 0 ? longTrigger : rawDirection < 0 ? shortTrigger : false
-bool reentryAllowed = cooldownPassed and (not requireFreshTrigger or currentFreshTrigger or rawDirection != lastPlanDirection)
-if activeState
+bool fresh = rawDirection>0 ? not longTrigger[1] : not shortTrigger[1]
+bool reentryAllowed = cooldownPassed and (not requireFreshTrigger or fresh or rawDirection!=lastPlanDirection)
+waitingFor := not signalsAllowed ? "ANALYSIS" : guardrailReason!="" ? guardrailReason : rawDirection!=0 and not barConfirmed ? (confirmClose ? "WAIT CLOSE" : "PREVIEW ONLY") : rawDirection!=0 and rawScore<minScoreEff ? "SCORE < "+str.tostring(minScoreEff) : not reentryAllowed and rawDirection!=0 ? "COOLDOWN / NEW TRIGGER" : rawDirection==0 and (longSetupReady or shortSetupReady) ? "CHECK R:R / CONFLICT" : waitingFor
+if activeState and barConfirmed
+    excursionHi := math.max(excursionHi,high)
+    excursionLo := math.min(excursionLo,low)
     invalidatedNow := signalDirection > 0 ? low <= stop : high >= stop
     stoppedNow := invalidatedNow
     target1Now := not tp1Hit and (signalDirection > 0 ? high >= tp1 : low <= tp1)
@@ -931,39 +1135,53 @@ if activeState
     tp1Hit := tp1Hit or target1Now
     tp2Hit := tp2Hit or target2Now
     tp3Hit := tp3Hit or target3Now
-    if invalidatedNow
-        signalState := ambiguousBar ? "Ambiguous Bar" : "Closed Stop"
-    else if target3Now
-        signalState := "Closed TP3"
-    else if target2Now
-        signalState := trailAfterTp2 ? "Runner" : "TP2 Hit"
-    else if target1Now
-        if afterTp1Action == "Move Stop To Break-even"
-            stop := entry
-            breakEvenApplied := true
-            signalState := "Protected"
-        else
-            signalState := "TP1 Hit"
-    else if expirePlanAtHighEvent and highEventRisk
-        signalState := "Expired Event"
-    else if bar_index - activatedBar > structureExpiry
-        signalState := "Expired"
-    else if tp2Hit and trailAfterTp2
-        signalState := "Runner"
-    else if tp1Hit and breakEvenApplied
-        signalState := "Protected"
+    float fill1 = initialUnits*(target1Now ? tp1ClosePct/100 : 0)
+    float fill2 = initialUnits*(target2Now ? tp2ClosePct/100 : 0)
+    float afterParts = math.max(0,remaining-fill1-fill2)
+    bool byEvent = expirePlanAtHighEvent and highEventRisk
+    bool byAge = bar_index-activatedBar>=structureExpiry or not tp1Hit and bar_index-activatedBar>=staleBars
+    bool finishedParts = afterParts<=initialUnits*0.0000001
+    bool endTrade = invalidatedNow or target3Now or byEvent or byAge or finishedParts
+    float exitPrice = invalidatedNow ? (signalDirection>0 ? math.min(open,stop) : math.max(open,stop)) : target3Now ? tp3 : close
+    exitDelta := contractMultiplier*((signalDirection*(tp1-entry)-fixedCost)*fill1+(signalDirection*(tp2-entry)-fixedCost)*fill2+(endTrade ? afterParts*(signalDirection*(exitPrice-entry)-fixedCost) : 0))
+    remaining := endTrade ? 0 : afterParts
+    modelPnl += exitDelta
+    dayNet += exitDelta
+    weekNet += exitDelta
+    if endTrade
+        signalState := ambiguousBar ? "Ambiguous Bar" : invalidatedNow ? "Closed Stop" : target3Now ? "Closed TP3" : finishedParts ? "Closed Parts" : byEvent ? "Expired Event" : "Expired"
     else
-        signalState := "Active Plan"
-else if candidate and reentryAllowed and (signalState == "None" or signalState == "Early Watch" or signalState == "High Risk" or signalState == "Expired" or signalState == "Expired Event" or signalState == "Invalidated" or signalState == "Target Reached" or signalState == "Closed Stop" or signalState == "Closed TP3" or signalState == "Ambiguous Bar")
+        if target1Now and afterTp1Action=="Move Stop To Break-even"
+            stop := math.round_to_mintick(entry+signalDirection*math.ceil(fixedCost/syminfo.mintick)*syminfo.mintick)
+            breakEvenApplied := true
+        if tp2Hit and trailAfterTp2
+            float nextStop = trailType=="Swing" ? (signalDirection>0 ? lastLow : lastHigh) : close-signalDirection*atr*trailFactor
+            if not na(nextStop) and (close-nextStop)*signalDirection>0
+                stop := math.round_to_mintick(signalDirection>0 ? math.max(stop,nextStop) : math.min(stop,nextStop))
+        signalState := tp2Hit ? (trailAfterTp2 ? "Runner" : "TP2 Hit") : breakEvenApplied ? "Protected" : tp1Hit ? "TP1 Hit" : "Active Plan"
+else if not activeState and candidate and reentryAllowed
     signalState := "Candidate"
     signalDirection := rawDirection
     entry := close
     float structuralStop = rawDirection > 0 ? tentativeLongStop : tentativeShortStop
     float structuralDistance = math.abs(entry - structuralStop)
     stop := structuralStop
-    tp1 := rawDirection > 0 ? entry + structuralDistance * 1.5 : entry - structuralDistance * 1.5
+    tp1 := math.round_to_mintick(rawDirection > 0 ? entry + structuralDistance * 1.5 : entry - structuralDistance * 1.5)
     tp2 := rawDirection > 0 ? tentativeLongTarget : tentativeShortTarget
-    tp3 := rawDirection > 0 ? math.max(tp2, entry + structuralDistance * 3.5) : math.min(tp2, entry - structuralDistance * 3.5)
+    tp3 := math.round_to_mintick(rawDirection > 0 ? math.max(tp2+math.max(syminfo.mintick,structuralDistance), entry + structuralDistance * 3.5) : math.min(tp2-math.max(syminfo.mintick,structuralDistance), entry - structuralDistance * 3.5))
+    initialStop := stop
+    initialUnits := proposedQty
+    remaining := initialUnits
+    fixedCost := tentativeCost
+    modelPnl := 0
+    started := time_close
+    excursionHi := entry
+    excursionLo := entry
+    entryRegime := regime
+    entrySession := activeSession
+    planId := syminfo.tickerid+"-"+timeframe.period+"-"+str.tostring(time)
+    lockedWhy := abnormalVol ? "Volume spike" : "MTF "+str.tostring(mtfSum)
+    lockedWhere := nearSupport ? "Support" : nearResistance ? "Resistance" : activeSession
     activeScore := rawScore
     setupName := rawSetupName
     activeQuality := qualityText
@@ -977,20 +1195,31 @@ else if candidate and reentryAllowed and (signalState == "None" or signalState =
     newCandidate := true
 else if earlyWatch and not activeState
     signalState := "Early Watch"
-else if not activeState and not earlyWatch and signalState != "Closed Stop" and signalState != "Closed TP3" and signalState != "Ambiguous Bar"
+else if not activeState and not earlyWatch
     signalState := highEventRisk and eventBehavior == "High-Risk Warning" ? "High Risk" : "None"
-
-float stopDistance = math.abs(entry - stop)
-float costPerUnit = entry * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
-float riskCapital = riskMode == "Percentage" ? accountBalance * riskPct / 100 : fixedRisk
-float netRiskPerUnit = stopDistance * contractMultiplier + costPerUnit
-float units = netRiskPerUnit > 0 ? riskCapital / netRiskPerUnit : na
-float notional = units * entry * contractMultiplier
-float suggestedLeverage = isCrypto ? math.min(leverageCap, 100 / liquidationBufferPct) : 1
-float estimatedMargin = isCrypto ? notional / suggestedLeverage : notional
-float netRR = stopDistance > 0 ? (math.abs(tp2 - entry) * contractMultiplier - costPerUnit) / netRiskPerUnit : na
-float forexLots = isForex and forexLotUnits > 0 ? units / forexLotUnits : na
-float forexStopPips = isForex and pipSizeInput > 0 ? stopDistance / pipSizeInput : na
+if not activeState and not newCandidate and (signalState=="None" or signalState=="Early Watch")
+    signalDirection := 0
+bool planEndedNow = activeState and remaining==0
+activeState := not na(remaining) and remaining>0
+float stopDistance = math.abs(entry-initialStop)
+float costPerUnit = fixedCost
+float netRiskPerUnit = (stopDistance+fixedCost)*contractMultiplier
+float riskCapital = initialUnits*netRiskPerUnit
+float units = remaining
+float notional = remaining*entry*contractMultiplier
+float suggestedLeverage = isCrypto ? math.min(leverageCap,100/liquidationBufferPct) : 1
+float estimatedMargin = notional/suggestedLeverage
+float netRR = stopDistance>0 ? (math.abs(tp2-entry)-fixedCost)/(stopDistance+fixedCost) : na
+float blended = (tp1*tp1ClosePct+tp2*tp2ClosePct+tp3*(100-tp1ClosePct-tp2ClosePct))/100
+float weightedRR = (signalDirection*(blended-entry)-fixedCost)/(stopDistance+fixedCost)
+float lastEntry = (tp2+minRR*initialStop)/(1+minRR)-signalDirection*fixedCost
+bool late = activeState and (close-lastEntry)*signalDirection>0
+float forexLots = units/forexLotUnits
+float forexStopPips = stopDistance/pipSizeInput
+float modelR = modelPnl/(initialUnits*netRiskPerUnit)
+float approxLiq = entry*(1-signalDirection/suggestedLeverage)
+float maxFav = signalDirection>0 ? excursionHi-entry : entry-excursionLo
+float maxAdv = signalDirection>0 ? entry-excursionLo : excursionHi-entry
 bool weakEconomics = not na(netRR) and netRR < minRR
 
 var line entryLine = na
@@ -1018,17 +1247,17 @@ if activeState and showRiskPlan and displayMode != "Radar Focus" and not na(entr
     line.set_y1(stopLine, stop), line.set_y2(stopLine, stop)
     if showRiskZones and not na(riskBox)
         box.set_right(riskBox, bar_index + 1), box.set_right(rewardBox, bar_index + 1)
-bool planEndedNow = (signalState == "Closed Stop" or signalState == "Closed TP3" or signalState == "Expired" or signalState == "Expired Event" or signalState == "Ambiguous Bar") and signalState != signalState[1]
+        box.set_top(riskBox,math.max(stop,entry)), box.set_bottom(riskBox,math.min(stop,entry))
 if planEndedNow
     lastPlanEndBar := bar_index
     lastPlanDirection := signalDirection
-    if signalState == "Ambiguous Bar" or signalState == "Closed Stop" and not breakEvenApplied
+    if modelPnl<0
         consecutiveStops += 1
         lastStopBar := bar_index
     else
         consecutiveStops := 0
     if closedPlanHistorySize > 0
-        string closedSummary = (signalDirection > 0 ? "▲ " : "▼ ") + setupName + " · " + signalState + (tp1Hit ? " · TP1" : "") + (tp2Hit ? " · TP2" : "")
+        string closedSummary = (signalDirection > 0 ? "▲ " : "▼ ") + setupName + " · " + signalState + (tp1Hit ? " · TP1" : "") + (tp2Hit ? " · TP2" : "") + " "+str.tostring(modelR,"#.##")+"R"
         array.push(closedPlanHistory, closedSummary)
         if array.size(closedPlanHistory) > closedPlanHistorySize
             array.shift(closedPlanHistory)
@@ -1059,20 +1288,69 @@ if planEndedNow
     tp3Line := na
     riskBox := na
     rewardBox := na
-
 plot(showVwap and volumeAvailable ? vwapValue : na, "VWAP", color.new(C_CRYPTO, 20), 1, display = display.pane)
 plot(showFastEma ? emaFast : na, "Fast EMA", color.new(C_INFO, 45), 1, display = display.pane)
 plot(showSlowEma ? emaSlow : na, "Slow EMA", color.new(C_NEUTRAL, 45), 1, display = display.pane)
 barcolor(colorBars ? color.new(f_dir_color(structureDir), 65) : na)
 
+f_tag(array<label> pool,float price,string name,color c) =>
+    if not na(price)
+        int shift = 3
+        for other in pool
+            if math.abs(other.get_y()-price)<atr*0.3
+                shift += 11
+        pool.push(label.new(bar_index+shift,price,name+" "+f_fmt(price)+" · "+str.tostring((price/close-1)*100,"#.##")+"%",style=label.style_label_left,textcolor=c,color=C_PANEL,size=panelSizeEff))
+var array<label> tags = array.new_label()
+var array<line> guides = array.new_line()
+if barstate.islast
+    while tags.size()>0
+        label.delete(tags.pop())
+    while guides.size()>0
+        line.delete(guides.pop())
+    if activeState and showRiskPlan and displayMode!="Radar Focus"
+        f_tag(tags,entry,"IN",C_INFO)
+        f_tag(tags,stop,"SL",C_BEAR)
+        f_tag(tags,tp1,"T1",C_BULL)
+        f_tag(tags,tp2,"T2",C_BULL)
+        f_tag(tags,tp3,"T3",C_BULL)
+    if mapLevels and timeframe.isintraday and not mobile
+        prices = array.from(dHigh,dLow,wHigh,wLow,dOpen,wOpen,rangeTop,rangeBot,eqHigh ? lastHigh : na,eqLow ? lastLow : na,midpoint,bullStructure ? lastLow : bearStructure ? lastHigh : na)
+        names = array.from("PDH","PDL","PWH","PWL","DO","WO","ORH","ORL","EQH","EQL","50%","Protected")
+        for [idx,px] in prices
+            if not na(px) and math.abs(close-px)<atr*(learn ? 10 : 3) and (idx<4 or learn)
+                guides.push(line.new(math.max(0,bar_index-45),px,bar_index+3,px,color=color.new(C_INFO,50),style=line.style_dotted))
+                f_tag(tags,px,names.get(idx),C_INFO)
+plotshape(newCandidate and signalDirection==1,"Long plan",shape.labelup,location.belowbar,C_BULL,text="LONG",textcolor=C_PANEL,size=size.small)
+plotshape(newCandidate and signalDirection==-1,"Short plan",shape.labeldown,location.abovebar,C_BEAR,text="SHORT",textcolor=C_PANEL,size=size.small)
+
+plotshape(watchMarkers and earlyWatch and not earlyWatch[1] and not activeState and barstate.isconfirmed and displayMode!="Radar Focus","Watch only",shape.diamond,location.abovebar,C_WARN,size=size.tiny)
+
 f_radar_score(string symbol) =>
-    [rc, rf, rs, rr, rv, rva, ra] = request.security(symbol, radarTf, f_radar_tuple(), ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    [rc, rf, rs, rr, rv, rva, ra,rl,rh,rt] = request.security(symbol, radarTf, f_radar_tuple(), lookahead=closedRadar ? barmerge.lookahead_on : barmerge.lookahead_off, ignore_invalid_symbol = true, calc_bars_count = requestBars)
+    float second = na
+    if timeframe.in_seconds(radarHigher)>timeframe.in_seconds(radarTf) and timeframe.in_seconds(radarTf)>=chartSeconds
+        second := request.security(symbol,radarHigher,ta.ema(close,20)[1]-ta.ema(close,50)[1],lookahead=barmerge.lookahead_on,ignore_invalid_symbol=true,calc_bars_count=requestBars)
     int rd = na(rc) ? 0 : rf > rs and rr > 52 ? 1 : rf < rs and rr < 48 ? -1 : 0
     float rvol = not na(rv) and rva > 0 ? rv / rva : na
-    float score = na(rc) ? na : f_clamp(45 + math.abs(rr - 50) * 1.2 + (not na(rvol) and rvol > 1.2 ? 10 : 0) + (rd != 0 ? 10 : 0), 0, 100)
-    [score, rd, rvol, rc, ra]
-
-var array<string> radarSymbols = array.from(r1, r2, r3, r4, r5, r6, r7, r8, r9, r10)
+    bool stale = na(rt) or timeframe.in_seconds(radarTf)<chartSeconds or time_close-rt>timeframe.in_seconds(radarTf)*3000
+    float riskR = rd>0 ? rc-rl+ra*0.2 : rh-rc+ra*0.2
+    float retR = rd>0 ? rh-rc : rc-rl
+    float radarRR = riskR>0 and retR>0 ? retR/riskR : na
+    string kind = rd==0 ? "Range" : retR<=0 ? "Break" : riskR<=ra ? "Pullback" : "Trend"
+    float score = stale or na(rs) or na(rr) or na(ra) ? na : f_clamp(25+math.abs(rr-50)*0.8+(not na(rvol) and rvol>1.2 ? 10 : 0)+(rd!=0 ? 15 : 0)+(radarRR>=minRR ? 20 : 0)+(riskR<=ra*maxStopAtr ? 10 : 0),0,100)
+    kind += na(second) ? " HTF?" : second*rd>0 ? " HTF+" : " HTF−"
+    if second*rd<0
+        score := math.max(0,score-10)
+    [score,na(score) ? 0 : rd,rvol,radarRR,kind,rc,rt]
+string universe = input.string("Custom","Basket",options=["Custom","Crypto","FX + Metals"],group=G18)
+var array<string> kinds = array.new_string(10,"")
+var array<float> ratios = array.new_float(10,na)
+var array<float> changes = array.new_float(10,na)
+var array<int> sinceFlip = array.new_int(10,0)
+string radarNotice = ""
+int breadth = 0
+int validSymbols = 0
+var array<string> radarSymbols = universe=="FX + Metals" ? array.from("OANDA:EURUSD","OANDA:GBPUSD","OANDA:USDJPY","OANDA:AUDUSD","OANDA:XAUUSD","OANDA:XAGUSD","OANDA:USDCHF","OANDA:USDCAD","OANDA:NZDUSD","OANDA:EURJPY") : universe=="Crypto" ? array.from("BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:SOLUSDT","BINANCE:BNBUSDT","BINANCE:XRPUSDT","BINANCE:ADAUSDT","BINANCE:DOGEUSDT","BINANCE:LINKUSDT","BINANCE:AVAXUSDT","BINANCE:DOTUSDT") : array.from(r1, r2, r3, r4, r5, r6, r7, r8, r9, r10)
 var array<float> radarScores = array.new_float(10, na)
 var array<int> radarDirs = array.new_int(10, 0)
 var array<float> radarVols = array.new_float(10, na)
@@ -1080,10 +1358,47 @@ var array<int> radarPrevDirs = array.new_int(10, 0)
 var array<bool> radarChanged = array.new_bool(10, false)
 var array<int> radarOrder = array.new_int()
 var bool radarReadyForChanges = false
+var array<float> buffers = array.new_float(240,na)
+var array<int> stamps = array.new_int(10,0)
+var array<float> quotes = array.new_float(10,na)
+var array<bool> duplicate = array.new_bool(10,false)
+f_peer(int u,int v) =>
+    float x = 0.0
+    float y = 0.0
+    float xx = 0.0
+    float yy = 0.0
+    float xy = 0.0
+    for j=0 to 23
+        float ax = buffers.get(u*24+j)
+        float peerY = buffers.get(v*24+j)
+        x += ax
+        y += peerY
+        xx += ax*ax
+        yy += peerY*peerY
+        xy += ax*peerY
+    float den = math.sqrt(math.max(0,(24*xx-x*x)*(24*yy-y*y)))
+    den>0 ? (24*xy-x*y)/den : na
 if showRadarEff
     for i = 0 to radarLimit - 1
-        [rs_, rd_, rv_, rc_, ra_] = f_radar_score(array.get(radarSymbols, i))
+        [rs_, rd_, rv_, rc_, ra_,lastPx,lastStamp] = f_radar_score(array.get(radarSymbols, i))
+        duplicate.set(i,false)
+        if groupPeers and not na(rs_) and lastStamp!=stamps.get(i)
+            for k=23 to 1
+                buffers.set(i*24+k,buffers.get(i*24+k-1))
+            buffers.set(i*24,lastPx/quotes.get(i)-1)
+            quotes.set(i,lastPx)
+            stamps.set(i,lastStamp)
         int priorDirection = array.get(radarPrevDirs, i)
+        float prevScore = radarScores.get(i)
+        changes.set(i,rs_-prevScore)
+        ratios.set(i,rc_)
+        kinds.set(i,ra_)
+        if not na(rs_)
+            validSymbols += 1
+            breadth += rd_
+            if rd_!=priorDirection or na(prevScore)
+                sinceFlip.set(i,bar_index)
+
         array.set(radarScores, i, rs_)
         array.set(radarDirs, i, rd_)
         array.set(radarVols, i, rv_)
@@ -1092,10 +1407,11 @@ if showRadarEff
             array.set(radarPrevDirs, i, rd_)
     array.clear(radarOrder)
     for i = 0 to radarLimit - 1
-        array.push(radarOrder, i)
-    if radarLimit > 1
-        for i = 0 to radarLimit - 2
-            for j = i + 1 to radarLimit - 1
+        if (radarSide=="Both" or radarDirs.get(i)==(radarSide=="Long" ? 1 : -1)) and (radarFloor==0 or radarScores.get(i)>=radarFloor)
+            radarOrder.push(i)
+    if barstate.islast and radarOrder.size()>1
+        for i = 0 to radarOrder.size() - 2
+            for j = i + 1 to radarOrder.size() - 1
                 int leftIndex = array.get(radarOrder, i)
                 int rightIndex = array.get(radarOrder, j)
                 float leftScore = nz(array.get(radarScores, leftIndex), -1)
@@ -1103,127 +1419,205 @@ if showRadarEff
                 if rightScore > leftScore
                     array.set(radarOrder, i, rightIndex)
                     array.set(radarOrder, j, leftIndex)
+    if barstate.islast and radarOrder.size()>0
+        for [pos,id] in radarOrder
+            int side = radarDirs.get(id)
+            float strength = radarScores.get(id)
+            if groupPeers and pos>0 and side!=0 and strength>=minScoreEff
+                for earlier=0 to pos-1
+                    int best = radarOrder.get(earlier)
+                    if stamps.get(id)==stamps.get(best) and not duplicate.get(best) and f_peer(id,best)*side*radarDirs.get(best)>=corrLimit
+                        duplicate.set(id,true)
+                        break
+            if radarReadyForChanges and side!=0 and not duplicate.get(id) and strength>=minScoreEff and (radarChanged.get(id) or strength-changes.get(id)<minScoreEff)
+                radarNotice += radarSymbols.get(id)+" "
 if barstate.islastconfirmedhistory
     radarReadyForChanges := true
 
-var table panel = table.new(f_pos(panelPos), 4, 30, bgcolor = color.new(C_PANEL, 4), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
-f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor, bgcolor = bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 4), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
+bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
+var table radarPanel = independent ? table.new(f_pos(radarPos),4,16,bgcolor=C_PANEL) : panel
+var table ctxPanel = independent ? table.new(f_pos(contextPos),4,12,bgcolor=C_PANEL) : panel
+f_radarPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(radarPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_ctxPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(ctxPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
 if barstate.islast
-    table.clear(panel, 0, 0, 3, 29)
+    table.clear(panel, 0, 0, 3, 44)
     int row = 0
-    if showSignalPanel
-        color stateColor = signalState == "Closed Stop" or signalState == "Ambiguous Bar" ? C_BEAR : signalState == "Closed TP3" ? C_BULL : signalDirection > 0 ? C_BULL : signalDirection < 0 ? C_BEAR : signalState == "High Risk" or eventBlackout ? C_WARN : C_NEUTRAL
+    if independent
+        table.clear(radarPanel,0,0,3,15)
+        table.clear(ctxPanel,0,0,3,11)
+    if mobile or displayMode=="Minimal"
+        f_cell(0,0,"QV",C_CRYPTO), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : earlyWatch ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
+        f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore)))
+        f_cell(0,2,activeState ? "Next" : "Wait",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
+        if mobile
+            f_cell(0,3,"Market",C_MUTED), f_cell(1,3,regime)
+            f_cell(0,4,"Risk",C_WARN), f_cell(1,4,late ? "Late" : guardrailReason!="" ? guardrailReason : readinessText)
+    else if showSignalPanel
+        color stateColor = signalState == "Closed Stop" or signalState == "Ambiguous Bar" ? C_BEAR : signalState == "Closed TP3" ? C_BULL : not activeState ? C_MUTED : signalDirection > 0 ? C_BULL : signalDirection < 0 ? C_BEAR : signalState == "High Risk" or eventBlackout ? C_WARN : C_NEUTRAL
         string panelQuality = activeState ? activeQuality : qualityText
-        string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
+        string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
         string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.6.2" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
+        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.7.0-rc1" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
         f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
-        f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, f_dir_text(structureDir), f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
+        f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
         if not activeState and displayMode != "Minimal"
             f_cell(0, row, "NEXT ACTION", C_INFO, C_PANEL, text.align_left, "Decision ladder: Context → Location → Trigger → Economics. This states the first missing gate or a hard safety block."), f_cell(1, row, guardrailReason != "" ? guardrailReason : waitingFor, guardrailReason != "" ? C_WARN : waitingFor == "Ready" ? C_BULL : C_WARN), f_cell(2, row, "LOCATION", C_MUTED, C_PANEL, text.align_left, "Nearest clustered support/resistance or confirmed selected higher-timeframe channel edge."), f_cell(3, row, nearSupport ? "SUPPORT" : nearResistance ? "RESISTANCE" : nearChannelSupport ? decisionChannelName + " CH SUP" : nearChannelResistance ? decisionChannelName + " CH RES" : "NONE", C_TEXT), row += 1
         if displayMode != "Minimal"
             f_cell(0, row, activeState ? "LIVE CHECK" : "READINESS", C_INFO, C_PANEL, text.align_left, "C = Context, L = Location, T = Trigger, E = Economics, S = Safety. A check mark means that independent gate is currently passing; ! means a guardrail is blocking new plans."), f_cell(1, row, readinessText, readinessCount == 5 ? C_BULL : C_WARN), f_cell(2, row, "GATES", C_MUTED, C_PANEL, text.align_left, "Five independent gates must pass for Quality A or B. A live active plan keeps its captured quality while this row shows current conditions."), f_cell(3, row, str.tostring(readinessCount) + "/5", readinessCount == 5 ? C_BULL : C_WARN), row += 1
-        f_cell(0, row, "MTF", C_MUTED, C_PANEL, text.align_left, "Confirmed multi-timeframe trend states. ▲ bullish, ▼ bearish, ◆ range/conflicted, … unavailable because the selected timeframe is lower than the chart. HTF values use closed bars."), f_cell(1, row, f_tf_name(tf1) + " " + f_tf_mark(mtf1), f_tf_color(mtf1)), f_cell(2, row, f_tf_name(tf2) + " " + f_tf_mark(mtf2) + "  " + f_tf_name(tf3) + " " + f_tf_mark(mtf3), f_dir_color(mtfSum)), f_cell(3, row, f_tf_name(tf4) + " " + f_tf_mark(mtf4), f_tf_color(mtf4)), row += 1
+        if enableMtf
+            f_cell(0, row, "MTF", C_MUTED, C_PANEL, text.align_left, "Confirmed multi-timeframe trend states. ▲ bullish, ▼ bearish, ◆ range/conflicted, … unavailable because the selected timeframe is lower than the chart. HTF values use closed bars."), f_cell(1, row, f_tf_name(tf1) + " " + f_tf_mark(mtf1), f_tf_color(mtf1)), f_cell(2, row, f_tf_name(tf2) + " " + f_tf_mark(mtf2) + "  " + f_tf_name(tf3) + " " + f_tf_mark(mtf3), f_dir_color(mtfSum)), f_cell(3, row, f_tf_name(tf4) + " " + f_tf_mark(mtf4)+"  "+f_tf_name(tf5)+" "+f_tf_mark(mtf5), f_tf_color(mtf4)), row += 1
         if activeState
             f_cell(0, row, "ENTRY", C_MUTED, C_PANEL, text.align_left, "Reference entry captured when the candidate was confirmed."), f_cell(1, row, f_fmt(entry), C_INFO), f_cell(2, row, "STOP", C_MUTED, C_PANEL, text.align_left, "Structural invalidation price. The stop is never widened after activation."), f_cell(3, row, f_fmt(stop), C_BEAR), row += 1
             f_cell(0, row, "TP1", C_MUTED, C_PANEL, text.align_left, "First planned profit objective at 1.5 times the initial stop distance."), f_cell(1, row, f_fmt(tp1), C_BULL), f_cell(2, row, "TP2", C_MUTED, C_PANEL, text.align_left, "Second planned profit objective at 2.5 times the initial stop distance."), f_cell(3, row, f_fmt(tp2), C_BULL), row += 1
-            f_cell(0, row, "TP3", C_MUTED, C_PANEL, text.align_left, "Final planned profit objective at 3.5 times the initial stop distance."), f_cell(1, row, f_fmt(tp3), C_BULL), f_cell(2, row, "NET R:R", C_MUTED, C_PANEL, text.align_left, "Estimated reward-to-risk after configured fees, spread, and slippage."), f_cell(3, row, na(netRR) ? "—" : "1:" + str.tostring(netRR, "#.##"), weakEconomics ? C_WARN : C_BULL), row += 1
+            f_cell(0, row, "TP3", C_MUTED, C_PANEL, text.align_left, "Final planned profit objective at least 3.5 times the initial stop distance."), f_cell(1, row, f_fmt(tp3), C_BULL), f_cell(2, row, "NET TP2 R:R", C_MUTED, C_PANEL, text.align_left, "Estimated reward-to-risk after configured fees, spread, and slippage."), f_cell(3, row, na(netRR) ? "—" : "1:" + str.tostring(netRR, "#.##"), weakEconomics ? C_WARN : C_BULL), row += 1
             if not beginnerMode or displayMode == "Full"
                 f_cell(0, row, isForex ? "Lots approx." : "Units", C_MUTED), f_cell(1, row, str.tostring(isForex ? forexLots : units, "#.####"), C_TEXT), f_cell(2, row, "Margin est.", C_MUTED), f_cell(3, row, str.tostring(estimatedMargin, "#.##") + " " + accountCurrency, C_TEXT), row += 1
             f_cell(0, row, "INVALIDATION", C_WARN, C_PANEL, text.align_left, "Price condition that makes the setup thesis invalid."), f_cell(1, row, signalDirection > 0 ? "Below stop" : "Above stop", C_WARN), f_cell(2, row, "RISK", C_MUTED, C_PANEL, text.align_left, "Planned account risk from your Risk Management settings."), f_cell(3, row, str.tostring(riskCapital, "#.##") + " " + accountCurrency, C_TEXT), row += 1
-            string managementAction = not tp1Hit ? "At TP1: close " + str.tostring(tp1ClosePct) + "%" : not tp2Hit ? (breakEvenApplied ? "Stop at break-even" : "TP1 done · keep stop") : trailAfterTp2 ? "Trail remaining position" : "Runner active"
+            string managementAction = not tp1Hit ? "At TP1: close " + str.tostring(tp1ClosePct) + "%" : not tp2Hit ? (breakEvenApplied ? "Stop at break-even" : "TP1 done · keep stop") : trailAfterTp2 ? "Trail remaining position" : "Hold to TP3"
             f_cell(0, row, "NEXT ACTION", C_INFO, C_PANEL, text.align_left, "Suggested manual plan management. It is not an exchange instruction or automated close."), f_cell(1, row, managementAction, C_INFO), f_cell(2, row, "PLAN", C_MUTED), f_cell(3, row, signalState, stateColor), row += 1
-            f_cell(0, row, "WHY", C_INFO, C_PANEL, text.align_left, "Up to three independent evidence families supporting the candidate."), f_cell(1, row, setupName, C_TEXT, C_PANEL, text.align_left, "The named trigger that was captured when this plan activated."), f_cell(2, row, abnormalVol ? "Volume confirmed" : f_dir_text(mtfSum), C_TEXT), f_cell(3, row, isForex ? str.tostring(forexStopPips, "#.1") + " pips" : nearSupport or nearResistance ? "At key level" : activeSession, C_TEXT), row += 1
+            f_cell(0, row, "WHY", C_INFO, C_PANEL, text.align_left, "Up to three independent evidence families supporting the candidate."), f_cell(1, row, setupName, C_TEXT, C_PANEL, text.align_left, "The named trigger that was captured when this plan activated."), f_cell(2, row, lockedWhy, C_TEXT), f_cell(3, row, isForex ? str.tostring(forexStopPips, "#.1") + " pips" : lockedWhere, C_TEXT), row += 1
+            f_cell(0,row,"LEFT",C_MUTED), f_cell(1,row,str.tostring(remaining,"#.######")+"/"+str.tostring(initialUnits,"#.######")), f_cell(2,row,"Model P/L",C_MUTED), f_cell(3,row,str.tostring(modelPnl,"#.##")+" "+accountCurrency), row+=1
+            f_cell(0,row,"Last entry",C_INFO), f_cell(1,row,tp1Hit ? "Scale-out" : late ? "LATE" : f_fmt(lastEntry),late ? C_WARN : C_TEXT), f_cell(2,row,"Mix R",C_MUTED), f_cell(3,row,str.tostring(weightedRR,"#.##")), row+=1
+            if learn or displayMode=="Management"
+                f_cell(0,row,"Margin",C_MUTED), f_cell(1,row,estimatedMargin>accountBalance ? "OVER BUDGET" : str.tostring(estimatedMargin,"#.##"),C_WARN), f_cell(2,row,"Zero equity*",C_MUTED), f_cell(3,row,isCrypto ? f_fmt(approxLiq) : "—",C_WARN,C_PANEL,text.align_left,"Isolated linear approximation without maintenance margin, fees or funding. Not an exchange liquidation price."), row+=1
+                f_cell(0,row,"Net at T1/2/3",C_MUTED)
+                for [i,t] in array.from(tp1,tp2,tp3)
+                    f_cell(i+1,row,str.tostring(initialUnits*contractMultiplier*(signalDirection*(t-entry)-fixedCost),"#.##"),C_BULL)
+                row+=1
+        if learn or fa
+            f_cell(0,row,fa ? "راهنما" : "Guide",C_INFO), f_cell(1,row,fa ? (activeState ? "مدیریت برنامه" : earlyWatch ? "منتظر تأیید" : "بدون ورود") : "C context · L location"), f_cell(2,row,fa ? "شرط" : "T trigger"), f_cell(3,row,fa ? "ریسک و ایمنی" : "E cost · S safety"), row+=1
+        if learn
+            f_cell(0,row,"Nearest S"), f_cell(1,row,f_fmt(nearestSupport),C_BULL), f_cell(2,row,"Nearest R"), f_cell(3,row,f_fmt(nearestResistance),C_BEAR), row+=1
+            f_cell(0,row,"Net R · L/S"), f_cell(1,row,str.tostring(tentativeLongNetRR,"#.##")+" / "+str.tostring(tentativeShortNetRR,"#.##")), f_cell(2,row,"Minimum"), f_cell(3,row,str.tostring(minRR)), row+=1
+            f_cell(0,row,"Data / MTF",C_MUTED), f_cell(1,row,str.tostring(coverage,"#")+"% · "+str.tostring(mtfAvailable)+"/5"), f_cell(2,row,"ADR used"), f_cell(3,row,str.tostring(usedAdr,"#")+"%"), row+=1
+            f_cell(0,row,"S L T E"), f_cell(1,row,str.tostring(structureDir==assessmentDirection ? trendWeight : 0)+" "+str.tostring(locationGate ? locWeight : 0)+" "+str.tostring(triggerGate ? 15 : 0)+" "+str.tostring(economicsGate ? 15 : 0)), f_cell(2,row,"VOL TIME −"), f_cell(3,row,str.tostring(participationScore)+" "+str.tostring(timingScore)+" −"+str.tostring(deduction)), row+=1
+            f_cell(0,row,close>midpoint ? "Premium" : "Discount"), f_cell(1,row,divUp ? "Div ▲" : divDn ? "Div ▼" : killZone ? "Kill zone" : "—"), f_cell(2,row,"Δ score"), f_cell(3,row,str.tostring(rawScore-minScoreEff,"#.0")), row+=1
+            f_cell(0,row,"Close · s"), f_cell(1,row,barstate.isrealtime ? str.tostring(math.max(0,math.round((time_close-timenow)/1000))) : "—"), f_cell(2,row,"Day / Week"), f_cell(3,row,str.tostring(dayNet,"#.##")+" / "+str.tostring(weekNet,"#.##")), row+=1
+            f_cell(0,row,"MTF · Macro"), f_cell(1,row,str.tostring(useMtf ? 15.0*math.max(0,assessmentDirection*mtfSum)/math.max(1,mtfAvailable) : 7.5,"#.1")+" / "+str.tostring(assessmentDirection*directionalContext,"#.1")), f_cell(2,row,"Age loss"), f_cell(3,row,str.tostring(math.min(8.0,8.0*(assessmentDirection>0 ? locationAgeL : locationAgeS)/staleBars),"#.1")), row+=1
+            f_cell(0,row,"Penalty"), f_cell(1,row,(lowVolume ? "Volume " : "")+(excessiveVol ? "ATR " : "")+(chop ? "Chop " : "")+(highEventRisk ? "Event " : "")+(rollover or weekend and quiet ? "Timing" : "")), f_cell(2,row,"Model FX"), f_cell(3,row,syminfo.currency+"→"+accountCurrency+" "+str.tostring(conversion,"#.######"),autoFx or syminfo.currency==accountCurrency ? C_MUTED : C_WARN), row+=1
+            f_cell(0,row,"Score",C_MUTED), f_cell(1,row,str.repeat("▰",int(math.max(0,math.min(10,nz(rawScore)/10)))),C_INFO), f_cell(2,row,"Feeds"), f_cell(3,row,str.repeat("▰",int(coverage/10)),C_CRYPTO), row+=1
+            if isCrypto
+                f_cell(0,row,"vs BTC"), f_cell(1,row,str.tostring(btcRelative,"#.##")), f_cell(2,row,"ETH/BTC"), f_cell(3,row,f_fmt(ethBtc)), row+=1
+                f_cell(0,row,flowState), f_cell(1,row,str.tostring(oiDelta,"#.##")), f_cell(2,row,"Funding"), f_cell(3,row,str.tostring(funding,"#.######")), row+=1
+                f_cell(0,row,str.contains(syminfo.ticker,".P") ? "Perp" : "Other crypto"), f_cell(1,row,btcShock>2 ? "BTC SHOCK" : weekend ? "Weekend" : "—"), f_cell(2,row,"Stable Δ"), f_cell(3,row,str.tostring(stableMove,"#.##")), row+=1
+            if isForex
+                f_cell(0,row,"FX ROC",C_INFO,C_PANEL,text.align_left,basket), f_cell(1,row,rollover ? "ROLLOVER" : fxNarrative), row+=1
         f_cell(0, row, "RISKS", C_CRYPTO, C_PANEL, text.align_left, "Main reasons to wait, reduce confidence, or reject a setup."), f_cell(1, row, mtfConflict ? "MTF conflict" : excessiveVol ? "High volatility" : volCompression ? "Compression" : "—", mtfConflict or excessiveVol ? C_WARN : C_MUTED), f_cell(2, row, lowVolume ? "Low volume" : highEventRisk ? "Event risk" : volExpansion ? "Expansion" : "—", lowVolume or highEventRisk ? C_WARN : C_MUTED), f_cell(3, row, volumeQuality, C_MUTED), row += 1
-        if beginnerMode and compactMode
+        int signalRows = row
+        if independent
+            row := 0
+        if not presentation and (beginnerMode and compactMode)
             string simpleContext = isCrypto and enableCrypto ? cryptoNarrative : isForex and enableForex ? fxNarrative : enableGlobal and balancedContext ? globalNarrative : "Technical context only"
-            f_cell(0, row, "CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Broader market context. It has a small score weight and is never a certain prediction."), f_cell(1, row, simpleContext, C_TEXT), f_cell(2, row, "MODE", C_MUTED), f_cell(3, row, "Manual only", C_MUTED, C_PANEL, text.align_left, "Quantara Vision never opens, closes, or verifies an exchange position. This is an availability note, not a signal block."), row += 1
-        if isCrypto and enableCrypto and not (beginnerMode and compactMode)
-            f_cell(0, row, "CRYPTO CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Limited-weight context from dominance, market-cap proxies, Bitcoin leadership, and current-symbol correlation. It is not a prediction."), f_cell(1, row, cryptoNarrative, C_TEXT), f_cell(2, row, "BTC corr", C_MUTED, C_PANEL, text.align_left, "Rolling correlation between the chart symbol and Bitcoin."), f_cell(3, row, na(btcCorrelation) ? "—" : str.tostring(btcCorrelation, "#.##"), C_TEXT), row += 1
-        if isForex and enableForex and not (beginnerMode and compactMode)
-            f_cell(0, row, "FOREX CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Relative base/quote currency-strength approximation from a limited major-pair basket. It is not centralized order flow."), f_cell(1, row, fxNarrative, C_TEXT), f_cell(2, row, "Strength Δ", C_MUTED, C_PANEL, text.align_left, "Base currency strength minus quote currency strength."), f_cell(3, row, str.tostring(nz(baseStrength) - nz(quoteStrength), "#.##"), C_TEXT), row += 1
-        if enableGlobal and (balancedContext or fullMacro) and not (beginnerMode and compactMode)
-            f_cell(0, row, "GLOBAL", C_CRYPTO, C_PANEL, text.align_left, "Modest intermarket context from configured USD, volatility, yield, equity, gold, and oil proxies. Relationships can change by regime."), f_cell(1, row, globalNarrative, C_TEXT), f_cell(2, row, "Weight", C_MUTED), f_cell(3, row, str.tostring(globalContextScore, "#.##"), C_TEXT), row += 1
-        if not (beginnerMode and compactMode) or eventBlackout
-            f_cell(0, row, "EVENT", eventBlackout ? C_WARN : C_MUTED, C_PANEL, text.align_left, "Manual scheduled-event risk slot. Pine cannot fetch CNBC, arbitrary live headlines, or a live calendar."), f_cell(1, row, eventStatus, eventBlackout ? C_WARN : C_MUTED), f_cell(2, row, eventName + (eventForecast != "" ? " F:" + eventForecast + " P:" + eventPrevious : ""), C_TEXT), f_cell(3, row, f_post_event(eventTime) ? eventReaction + " · " + reactionState : "", C_MUTED), row += 1
-        if enableEconomic and fullMacro
-            f_cell(0, row, "MACRO · SLOW", C_CRYPTO, C_PANEL, text.align_left, "Latest Pine-supported economic values. Slow-moving context only; never an intraday trigger."), f_cell(1, row, econCountry1Eff + " " + econField1 + " " + f_fmt(econ1), C_TEXT), f_cell(2, row, econCountry2Eff + " " + econField2 + " " + f_fmt(econ2), C_TEXT), f_cell(3, row, "Context only", C_MUTED), row += 1
-        if isStock and enableStockFinancials and fullMacro
-            f_cell(0, row, "STOCK · FQ", C_CRYPTO, C_PANEL, text.align_left, "Latest available quarterly financial context for stock symbols. Displayed but not forced into technical signal scoring."), f_cell(1, row, "Revenue " + f_fmt(stockRevenue), C_TEXT), f_cell(2, row, "Net income " + f_fmt(stockNetIncome), C_TEXT), f_cell(3, row, "Not scored", C_MUTED), row += 1
+            f_ctxPanel(0, row, "CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Broader market context. It has a small score weight and is never a certain prediction."), f_ctxPanel(1, row, simpleContext, C_TEXT), f_ctxPanel(2, row, "MODE", C_MUTED), f_ctxPanel(3, row, "Manual only", C_MUTED, C_PANEL, text.align_left, "Quantara Vision never opens, closes, or verifies an exchange position. This is an availability note, not a signal block."), row += 1
+        if not presentation and (isCrypto and enableCrypto and not (beginnerMode and compactMode))
+            f_ctxPanel(0, row, "CRYPTO CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Limited-weight context from dominance, market-cap proxies, Bitcoin leadership, and current-symbol correlation. It is not a prediction."), f_ctxPanel(1, row, cryptoNarrative, C_TEXT), f_ctxPanel(2, row, "BTC corr", C_MUTED, C_PANEL, text.align_left, "Rolling correlation between the chart symbol and Bitcoin."), f_ctxPanel(3, row, na(btcCorrelation) ? "—" : str.tostring(btcCorrelation, "#.##"), C_TEXT), row += 1
+        if not presentation and (isForex and enableForex and not (beginnerMode and compactMode))
+            f_ctxPanel(0, row, "FOREX CONTEXT", C_CRYPTO, C_PANEL, text.align_left, "Relative base/quote currency-strength approximation from a limited major-pair basket. It is not centralized order flow."), f_ctxPanel(1, row, fxNarrative, C_TEXT), f_ctxPanel(2, row, "Strength Δ", C_MUTED, C_PANEL, text.align_left, "Base currency strength minus quote currency strength."), f_ctxPanel(3, row, str.tostring(baseStrength-quoteStrength, "#.##"), C_TEXT), row += 1
+        if not presentation and (enableGlobal and (balancedContext or fullMacro) and not (beginnerMode and compactMode))
+            f_ctxPanel(0, row, "GLOBAL", C_CRYPTO, C_PANEL, text.align_left, "Modest intermarket context from configured USD, volatility, yield, equity, gold, and oil proxies. Relationships can change by regime."), f_ctxPanel(1, row, globalNarrative, C_TEXT), f_ctxPanel(2, row, "Weight", C_MUTED), f_ctxPanel(3, row, str.tostring(globalContextScore, "#.##"), C_TEXT), row += 1
+        if not presentation and (not (beginnerMode and compactMode) or eventBlackout)
+            f_ctxPanel(0, row, "EVENT", eventBlackout ? C_WARN : C_MUTED, C_PANEL, text.align_left, "Manual scheduled-event risk slot. Pine cannot fetch CNBC, arbitrary live headlines, or a live calendar."), f_ctxPanel(1, row, eventStatus, eventBlackout ? C_WARN : C_MUTED), f_ctxPanel(2, row, eventName + (eventForecast != "" ? " F:" + eventForecast + " P:" + eventPrevious : ""), C_TEXT), f_ctxPanel(3, row, f_post_event(eventTime) ? eventReaction + " · " + reactionState : "", C_MUTED), row += 1
+        if not presentation and (enableEconomic and fullMacro)
+            f_ctxPanel(0, row, "MACRO · SLOW", C_CRYPTO, C_PANEL, text.align_left, "Latest Pine-supported economic values. Slow-moving context only; never an intraday trigger."), f_ctxPanel(1, row, econCountry1Eff + " " + econField1 + " " + f_fmt(econ1), C_TEXT), f_ctxPanel(2, row, econCountry2Eff + " " + econField2 + " " + f_fmt(econ2), C_TEXT), f_ctxPanel(3, row, "Context only", C_MUTED), row += 1
+        if not presentation and (isStock and enableStockFinancials and fullMacro)
+            f_ctxPanel(0, row, "STOCK · FQ", C_CRYPTO, C_PANEL, text.align_left, "Latest available quarterly financial context for stock symbols. Displayed but not forced into technical signal scoring."), f_ctxPanel(1, row, "Revenue " + f_fmt(stockRevenue), C_TEXT), f_ctxPanel(2, row, "Net income " + f_fmt(stockNetIncome), C_TEXT), f_ctxPanel(3, row, "Not scored", C_MUTED), row += 1
+        if independent
+            row := signalRows
         if closedPlanHistorySize > 0 and array.size(closedPlanHistory) > 0 and row < 29
             int historyRows = math.min(3, array.size(closedPlanHistory))
             for historyOffset = 0 to historyRows - 1
                 int historyIndex = array.size(closedPlanHistory) - 1 - historyOffset
                 string historyLabel = historyOffset == 0 ? "LAST PLAN" : "PLAN -" + str.tostring(historyOffset)
                 f_cell(0, row, historyLabel, C_MUTED, C_PANEL, text.align_left, "Bounded indicator plan history. It records model state, not broker-confirmed fills."), f_cell(1, row, array.get(closedPlanHistory, historyIndex), C_TEXT), f_cell(2, row, historyOffset == 0 ? "GUARD" : "", C_MUTED), f_cell(3, row, historyOffset == 0 ? str.tostring(candidatesToday) + "/" + str.tostring(maxCandidatesPerDay) + " · S" + str.tostring(consecutiveStops) : "", guardrailReason != "" and historyOffset == 0 ? C_WARN : C_MUTED), row += 1
+    int mainRows = row
+    if independent
+        row := 0
     if showRadarEff
-        f_cell(0, row, "QUANTARA RADAR", C_CRYPTO, C_PANEL, text.align_left, "Configured-symbol scanner only. It is not an unlimited market screener and its headers are not clickable."), f_cell(1, row, radarState, C_MUTED), f_cell(2, row, str.tostring(radarLimit) + " symbols", C_MUTED), f_cell(3, row, radarTf, C_INFO), row += 1
+        f_radarPanel(0, row, "QUANTARA RADAR", C_CRYPTO, C_PANEL, text.align_left, "Configured-symbol scanner only. It is not an unlimited market screener and its headers are not clickable."), f_radarPanel(1, row, radarState, C_MUTED), f_radarPanel(2, row, "Breadth "+str.tostring(breadth)+"/"+str.tostring(validSymbols), C_MUTED), f_radarPanel(3, row, radarTf, C_INFO), row += 1
         if radarState == "Collapsed"
             int longs = 0
             int shorts = 0
             for i = 0 to radarLimit - 1
                 longs += array.get(radarDirs, i) > 0 ? 1 : 0
                 shorts += array.get(radarDirs, i) < 0 ? 1 : 0
-            f_cell(0, row, str.tostring(longs) + " LONG", C_BULL), f_cell(1, row, str.tostring(shorts) + " SHORT", C_BEAR), f_cell(2, row, str.tostring(radarLimit - longs - shorts) + " WAIT", C_WARN), f_cell(3, row, "Configured only", C_MUTED), row += 1
+            f_radarPanel(0, row, str.tostring(longs) + " LONG", C_BULL), f_radarPanel(1, row, str.tostring(shorts) + " SHORT", C_BEAR), f_radarPanel(2, row, str.tostring(validSymbols - longs - shorts) + " WAIT", C_WARN), f_radarPanel(3, row, str.tostring(radarLimit-validSymbols)+" N/A", C_MUTED), row += 1
         else
-            f_cell(0, row, "SYMBOL", C_MUTED, C_SURFACE), f_cell(1, row, "BIAS", C_MUTED, C_SURFACE), f_cell(2, row, "SCORE", C_MUTED, C_SURFACE), f_cell(3, row, "WARN", C_MUTED, C_SURFACE), row += 1
+            f_radarPanel(0, row, "SYMBOL", C_MUTED, C_SURFACE), f_radarPanel(1, row, "BIAS", C_MUTED, C_SURFACE), f_radarPanel(2, row, "SCORE", C_MUTED, C_SURFACE), f_radarPanel(3, row, "WARN", C_MUTED, C_SURFACE), row += 1
             int requestedRows = radarState == "Expanded" ? radarLimit : math.min(6, radarLimit)
-            int rowsToShow = math.min(requestedRows, 30 - row)
-            for i = 0 to rowsToShow - 1
-                int radarIndex = array.get(radarOrder, i)
-                float rs = array.get(radarScores, radarIndex)
-                int rd = array.get(radarDirs, radarIndex)
-                float rv = array.get(radarVols, radarIndex)
-                string symbolText = array.get(radarSymbols, radarIndex)
-                string shortSymbol = str.contains(symbolText, ":") ? array.get(str.split(symbolText, ":"), 1) : symbolText
-                bool changed = array.get(radarChanged, radarIndex)
-                string radarAction = na(rs) ? "DATA" : eventBlackout ? "BLOCKED" : rs >= minScoreEff and rd != 0 ? "READY" : changed ? "NEW" : not na(rv) and rv < 0.65 ? "LOW VOL" : "WATCH"
-                f_cell(0, row, shortSymbol, C_TEXT), f_cell(1, row, f_tf_mark(rd) + (rd > 0 ? " LONG" : rd < 0 ? " SHORT" : " WAIT"), f_dir_color(rd)), f_cell(2, row, na(rs) ? "—" : str.tostring(math.round(rs)), C_TEXT), f_cell(3, row, radarAction, radarAction == "READY" ? C_BULL : radarAction == "WATCH" ? C_MUTED : C_WARN), row += 1
+            int rowsToShow = math.min(requestedRows, math.min(45-row,radarOrder.size()))
+            if rowsToShow>0
+                for i = 0 to rowsToShow - 1
+                    int radarIndex = array.get(radarOrder, i)
+                    float rs = array.get(radarScores, radarIndex)
+                    int rd = array.get(radarDirs, radarIndex)
+                    float rv = array.get(radarVols, radarIndex)
+                    string symbolText = array.get(radarSymbols, radarIndex)
+                    string shortSymbol = str.contains(symbolText, ":") ? array.get(str.split(symbolText, ":"), 1) : symbolText
+                    bool changed = array.get(radarChanged, radarIndex)
+                    string radarAction = na(rs) ? "N/A" : duplicate.get(radarIndex) ? "PEER" : eventBlackout ? "CHECK EVENT" : rs>=minScoreEff and rd!=0 ? "SCAN" : changed ? "NEW" : "WATCH"
+                    string aux = radarState=="Expanded" and not na(rs) ? " "+kinds.get(radarIndex)+" R "+str.tostring(ratios.get(radarIndex),"#.1")+" V "+str.tostring(rv,"#.1")+" Δ"+str.tostring(changes.get(radarIndex),"#.1")+" · "+str.tostring(bar_index-sinceFlip.get(radarIndex))+"b" : ""
+                    f_radarPanel(0, row, shortSymbol, C_TEXT), f_radarPanel(1, row, f_tf_mark(rd) + (rd > 0 ? " LONG" : rd < 0 ? " SHORT" : " WAIT"), f_dir_color(rd)), f_radarPanel(2, row, na(rs) ? "—" : str.tostring(math.round(rs)), C_TEXT), f_radarPanel(3, row, radarAction+aux, radarAction == "SCAN" ? C_BULL : radarAction == "WATCH" ? C_MUTED : C_WARN), row += 1
+    if independent
+        row := mainRows
     if debug and row < 29
-        int contextReq = resourceProfile == "Chart Focus" ? 0 : isForex ? 6 : isCrypto ? (fullMacro ? 8 : 4) : 0
+        int contextReq = resourceProfile == "Chart Focus" ? 0 : isForex ? 7 : isCrypto ? (fullMacro ? 8 : 4) : 0
         int globalReq = balancedContext ? 3 : fullMacro ? 8 : 0
         int econReq = enableEconomic and fullMacro ? 2 : 0
         int stockReq = isStock and enableStockFinancials and fullMacro ? 2 : 0
         int radarReq = showRadarEff ? radarLimit : 0
-        int estimatedReq = 5 + contextReq + globalReq + econReq + stockReq + radarReq
+        int estimatedReq = (autoFx ? 6 : 5) + contextReq + globalReq + econReq + stockReq + radarReq + (showRadarEff and timeframe.in_seconds(radarHigher)>timeframe.in_seconds(radarTf) ? radarLimit : 0) + (isCrypto and fullMacro ? 1 : 0) + (isCrypto and hasDerivatives ? 2 : 0)
         f_cell(0, row, "DEBUG", C_CRYPTO), f_cell(1, row, "Requests " + str.tostring(estimatedReq) + "/40", estimatedReq <= 36 ? C_BULL : C_WARN), f_cell(2, row, marketType + " · " + styleEff, C_TEXT), f_cell(3, row, resourceProfile, C_MUTED)
 
-string readableAlert = "Quantara Vision | " + syminfo.tickerid + " | " + timeframe.period + " | " + signalState + " | " + (signalDirection > 0 ? "LONG" : signalDirection < 0 ? "SHORT" : "NONE") + " | score=" + str.tostring(activeState ? activeScore : rawScore, "#.0")
-string jsonAlert = "{\"product\":\"Quantara Vision\",\"version\":\"0.6.2\",\"symbol\":\"" + syminfo.tickerid + "\",\"timeframe\":\"" + timeframe.period + "\",\"market_type\":\"" + marketType + "\",\"state\":\"" + signalState + "\",\"direction\":\"" + (signalDirection > 0 ? "long" : signalDirection < 0 ? "short" : "none") + "\",\"score\":" + f_json_num(activeState ? activeScore : rawScore) + ",\"setup\":\"" + setupName + "\",\"entry\":" + f_json_num(entry) + ",\"stop\":" + f_json_num(stop) + ",\"tp1\":" + f_json_num(tp1) + ",\"tp2\":" + f_json_num(tp2) + ",\"tp3\":" + f_json_num(tp3) + ",\"rr\":" + f_json_num(netRR) + ",\"event_risk\":" + (eventBlackout ? "true" : "false") + ",\"timestamp\":" + str.tostring(time_close) + "}"
-bool runtimeCandidateAlerts = alertWorkflow == "Candidate Only" or alertWorkflow == "All"
-bool runtimeManagementAlerts = alertWorkflow == "Plan Management" or alertWorkflow == "All"
-bool runtimeRiskAlerts = alertWorkflow == "Risk Only" or alertWorkflow == "All"
-if alertsEnabled and runtimeCandidateAlerts and newCandidate and alertCandidates
-    alert(jsonAlerts ? jsonAlert : readableAlert, confirmClose ? alert.freq_once_per_bar_close : alert.freq_once_per_bar)
-if alertsEnabled and runtimeRiskAlerts and invalidatedNow and not ambiguousBar
-    alert(jsonAlerts ? jsonAlert : readableAlert + " | INVALIDATED", alert.freq_once_per_bar)
-if alertsEnabled and runtimeRiskAlerts and ambiguousBar
-    alert(jsonAlerts ? jsonAlert : readableAlert + " | AMBIGUOUS BAR — REVIEW OHLC ORDER MANUALLY", alert.freq_once_per_bar)
-if alertsEnabled and runtimeManagementAlerts and target1Now
-    alert(readableAlert + " | TP1 HIT | SUGGEST CLOSE " + str.tostring(tp1ClosePct) + "%" + (afterTp1Action == "Move Stop To Break-even" ? " | MOVE STOP TO BE" : ""), alert.freq_once_per_bar)
-if alertsEnabled and runtimeManagementAlerts and target2Now
-    alert(readableAlert + " | TP2 HIT | SUGGEST CLOSE " + str.tostring(tp2ClosePct) + "%" + (trailAfterTp2 ? " | TRAIL RUNNER" : ""), alert.freq_once_per_bar)
-if alertsEnabled and runtimeManagementAlerts and target3Now
-    alert(readableAlert + " | CLOSED TP3", alert.freq_once_per_bar)
-if alertsEnabled and runtimeRiskAlerts and planEndedNow and (signalState == "Closed Stop" or signalState == "Ambiguous Bar" or signalState == "Expired Event")
-    alert(jsonAlerts ? jsonAlert : readableAlert + " | PLAN CLOSED", alert.freq_once_per_bar)
-if alertsEnabled and runtimeCandidateAlerts and alertStructure and barstate.isconfirmed and (bosUp or bosDown)
-    alert(readableAlert + " | STRUCTURE BREAK", alert.freq_once_per_bar_close)
-if alertsEnabled and runtimeCandidateAlerts and alertStructure and barstate.isconfirmed and (retestUp or retestDown)
-    alert(readableAlert + " | RETEST", alert.freq_once_per_bar_close)
-if alertsEnabled and runtimeRiskAlerts and alertEvents and eventBlackout and not eventBlackout[1]
-    alert(readableAlert + " | " + eventStatus, alert.freq_once_per_bar)
+string readableAlert = "Quantara Vision | " + syminfo.tickerid + " | " + timeframe.period + " | " + signalState + " | " + (not activeState and not planEndedNow ? "NONE" : signalDirection > 0 ? "LONG" : signalDirection < 0 ? "SHORT" : "NONE") + " | score=" + str.tostring(activeState or planEndedNow ? activeScore : rawScore, "#.0")
+bool hasPlan = activeState or planEndedNow
+bool sendEntry = alertWorkflow=="All" or alertWorkflow=="Candidate Only"
+bool sendManage = alertWorkflow=="All" or alertWorkflow=="Plan Management"
+bool sendRisk = sendManage or alertWorkflow=="Risk Only"
+string events = ""
+if sendEntry and newCandidate and alertCandidates
+    events += "CANDIDATE "
+if sendManage
+    events += target1Now ? "TP1 " : ""
+    events += target2Now ? "TP2 " : ""
+    events += target3Now ? "TP3 " : ""
+    events += activeState and not newCandidate and stop!=stopBefore ? "STOP_UPDATED " : ""
+if sendRisk
+    events += planEndedNow ? "CLOSED " : ""
+    events += ambiguousBar ? "AMBIGUOUS " : invalidatedNow ? "STOP " : ""
+    events += late and not late[1] ? "LATE " : ""
+    events += eventBlackout and not eventBlackout[1] and alertEvents ? "BLACKOUT " : ""
+    events += btcShock>2 and not (btcShock[1]>2) ? "BTC_SHOCK " : ""
+    events += excessiveVol and not excessiveVol[1] ? "VOLATILITY " : ""
+    events += activeState and rawScore<activeScore-15 and rawScore[1]>=activeScore-15 ? "QUALITY_DROP " : ""
+if alertWorkflow=="All"
+    events += alertStructure and (bosUp or bosDown) ? "BOS " : ""
+    events += alertStructure and (retestUp or retestDown) ? "RETEST " : ""
+    events += earlyWatch and not earlyWatch[1] ? "WATCH " : ""
+    events += not earlyWatch and earlyWatch[1] and not newCandidate ? "WATCH_ENDED " : ""
+    events += nearSupport and not nearSupport[1] or nearResistance and not nearResistance[1] ? "ZONE " : ""
+    events += (nearSupport or nearResistance) and not (nearSupport[1] or nearResistance[1]) and (longContext or shortContext) ? "APPROACH " : ""
+    events += mtfSum!=mtfSum[1] ? "MTF " : ""
+    events += activeSession!=activeSession[1] ? "SESSION " : ""
+    events += radarNotice!="" ? "RADAR " : ""
+string meta = "{\"version\":\"0.7.0-rc1\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(tp2)+",\"tp3\":"+f_json_num(tp3)+",\"rr\":"+f_json_num(netRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
+string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
+string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"
+if alertsEnabled and barstate.isconfirmed and events!=""
+    alert(jsonAlerts ? jsonAlert : readableAlert+" | "+events+radarNotice+(hasPlan ? " | SL "+f_fmt(stop)+" left "+str.tostring(remaining) : ""),alert.freq_once_per_bar_close)
 
-alertcondition(newCandidate and signalDirection > 0, "Long Candidate", "Quantara Vision long candidate")
-alertcondition(newCandidate and signalDirection < 0, "Short Candidate", "Quantara Vision short candidate")
-alertcondition(newCandidate and signalDirection > 0 and barstate.isconfirmed, "Confirmed Long", "Quantara Vision confirmed long")
-alertcondition(newCandidate and signalDirection < 0 and barstate.isconfirmed, "Confirmed Short", "Quantara Vision confirmed short")
-alertcondition(invalidatedNow and not ambiguousBar, "Invalidation / Stop", "Quantara Vision plan invalidated")
-alertcondition(target3Now, "TP3", "Quantara Vision TP3 reached")
-alertcondition(target1Now, "TP1 Management", "Quantara Vision TP1 reached: apply configured manual management action")
-alertcondition(target2Now, "TP2 Management", "Quantara Vision TP2 reached: manage remaining position")
-alertcondition(ambiguousBar, "Ambiguous Bar", "Quantara Vision cannot determine target/stop order inside this OHLC bar")
-alertcondition(planEndedNow, "Plan Closed", "Quantara Vision plan closed, expired, or had ambiguous OHLC order")
-alertcondition(bosUp or bosDown, "Structure Break", "Quantara Vision confirmed structure break")
-alertcondition(retestUp or retestDown, "Retest", "Quantara Vision retest")
-alertcondition(eventBlackout, "Event Blackout", "Quantara Vision manual high-impact event blackout")
+alertcondition(barstate.isconfirmed and newCandidate and signalDirection > 0, "Long Candidate", "Quantara Vision long candidate")
+alertcondition(barstate.isconfirmed and newCandidate and signalDirection < 0, "Short Candidate", "Quantara Vision short candidate")
+alertcondition(barstate.isconfirmed and newCandidate and signalDirection > 0 and barstate.isconfirmed, "Confirmed Long", "Quantara Vision confirmed long")
+alertcondition(barstate.isconfirmed and newCandidate and signalDirection < 0 and barstate.isconfirmed, "Confirmed Short", "Quantara Vision confirmed short")
+alertcondition(barstate.isconfirmed and invalidatedNow and not ambiguousBar, "Invalidation / Stop", "Quantara Vision plan invalidated")
+alertcondition(barstate.isconfirmed and target3Now, "TP3", "Quantara Vision TP3 reached")
+alertcondition(barstate.isconfirmed and target1Now, "TP1 Management", "Quantara Vision TP1 reached: apply configured manual management action")
+alertcondition(barstate.isconfirmed and target2Now, "TP2 Management", "Quantara Vision TP2 reached: manage remaining position")
+alertcondition(barstate.isconfirmed and ambiguousBar, "Ambiguous Bar", "Quantara Vision cannot determine target/stop order inside this OHLC bar")
+alertcondition(barstate.isconfirmed and planEndedNow, "Plan Closed", "Quantara Vision plan closed, expired, or had ambiguous OHLC order")
+alertcondition(barstate.isconfirmed and (bosUp or bosDown), "Structure Break", "Quantara Vision confirmed structure break")
+alertcondition(barstate.isconfirmed and (retestUp or retestDown), "Retest", "Quantara Vision retest")
+alertcondition(barstate.isconfirmed and eventBlackout and not eventBlackout[1], "Event Blackout", "Quantara Vision manual high-impact event blackout")

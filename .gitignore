@@ -1,0 +1,8 @@
+__pycache__/
+node_modules/
+*.sqlite*
+*.jsonl
+journal.html
+summary.json
+.env
+review.txt
