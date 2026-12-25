@@ -87,8 +87,8 @@ if barstate.islast
         f_tag(tags,entry,"IN",C_INFO)
         f_tag(tags,stop,"SL",C_BEAR)
         f_tag(tags,tp1,"T1",C_BULL)
-        f_tag(tags,tp2,"T2",C_BULL)
-        f_tag(tags,tp3,"T3",C_BULL)
+        f_tag(tags,targets>=2 ? tp2 : na,"T2",C_BULL)
+        f_tag(tags,targets>=3 ? tp3 : na,"T3",C_BULL)
     if mapLevels and timeframe.isintraday and not mobile
         prices = array.from(dHigh,dLow,wHigh,wLow,dOpen,wOpen,rangeTop,rangeBot,eqHigh ? lastHigh : na,eqLow ? lastLow : na,midpoint,bullStructure ? lastLow : bearStructure ? lastHigh : na)
         names = array.from("PDH","PDL","PWH","PWL","DO","WO","ORH","ORL","EQH","EQL","50%","Protected")

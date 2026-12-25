@@ -14,6 +14,12 @@ if(variant==='fixture'){
  source=source.replace('var string signalState',`
 candidate := bar_index==30 or bar_index==60 or bar_index==90
 rawDirection := bar_index==60 ? -1 : 1
+nL := 3
+nS := 3
+l1 := 103
+s1 := 97
+l3 := 107
+s3 := 93
 tentativeLongStop := 98
 tentativeShortStop := 102
 tentativeLongTarget := 105
