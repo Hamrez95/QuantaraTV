@@ -108,8 +108,17 @@ f_play(int dir) =>
     bool vwapTurn = up ? crossVwapUp : crossVwapDn
     bool tlBreak = up ? trendBreakUp[1] and low<=downTrendNow and close>downTrendNow : trendBreakDown[1] and high>=upTrendNow and close<upTrendNow
     not extraSetups or not reject ? "" : nyActive and raid ? "NY Reversal" : londonActive and asiaRaid ? "Asia Sweep" : londonBreak ? "London Breakout" : raid ? "Failed Breakout" : gapTest==dir ? (gapZone.flipped ? "Inverse FVG" : "FVG Retest") : orderTest==dir ? (orderZone.flipped ? "Breaker" : "Order Block") : tlBreak ? "Trendline Retest" : htfTouch ? "HTF Reversal" : vwapTurn ? "VWAP Reclaim" : squeeze[1] and impulseBreak ? "Squeeze Breakout" : impulsive and impulseBreak ? "Momentum" : (chop or structureDir==0) and (up ? nearSupport : nearResistance) ? "Range Reversal" : ""
-string playL = f_play(1)
-string playS = f_play(-1)
+f_family(bool up) =>
+    bool edge=up ? nearSupport : nearResistance
+    bool rejectZ=up ? bullCandleAligned and close>open : bearCandleAligned and close<open
+    bool failure=up ? bosDown[1] and close>breakLo : bosUp[1] and close<breakHi
+    failure and rejectZ ? "Failed Breakout" : edge and rejectZ and chop ? "Range Reversal" : edge and rejectZ and rev ? "HTF Reversal" : ""
+string playL = f_family(true)
+if playL==""
+    playL := f_play(1)
+string playS = f_family(false)
+if playS==""
+    playS := f_play(-1)
 
 // Decision engine: a candidate must pass independent Context → Location → Trigger → Economics gates.
 // EMA is supporting context only; it cannot produce a candidate by itself.
@@ -162,7 +171,8 @@ longScore := f_clamp(longScore, 0, 100)
 shortScore := f_clamp(shortScore, 0, 100)
 bool goodL = longSetupReady and longEconomicsPass
 bool goodS = shortSetupReady and shortEconomicsPass
-int rawDirection = goodL and goodS ? (longScore>shortScore ? 1 : longScore<shortScore ? -1 : 0) : goodL ? 1 : goodS ? -1 : 0
+bool clash=longSetupReady and shortSetupReady
+int rawDirection = clash ? 0 : goodL ? 1 : goodS ? -1 : 0
 float rawScore = rawDirection > 0 ? longScore : rawDirection < 0 ? shortScore : math.max(longScore, shortScore)
 string rawSetupName = rawDirection > 0 ? longPlaybookName : rawDirection < 0 ? shortPlaybookName : "No Complete Setup"
 string waitingFor = rawDirection != 0 ? "Ready" : longContext and longLocation ? "WAIT FOR BULLISH TRIGGER" : shortContext and shortLocation ? "WAIT FOR BEARISH TRIGGER" : longContext ? "WAIT FOR LONG LOCATION" : shortContext ? "WAIT FOR SHORT LOCATION" : "WAIT FOR CONTEXT"
@@ -192,7 +202,7 @@ string guardrailReason = configLock ? "CHECK SIZE / SPLITS / CHART" : lossLock ?
 bool candidate = signalsAllowed and not (rawDirection<0 and close<=math.max(close-tentativeShortTarget+tentativeShortRisk,tentativeShortRisk*3.5)) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
 bool earlyWatch = signalsAllowed and (longContext and longLocation or shortContext and shortLocation) and not candidate
 // A WATCH has no finished candidate direction yet. Show the stronger provisional side so its gate count is useful instead of misleadingly reading 1/5.
-int assessmentDirection = rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
+int assessmentDirection = clash ? 0 : rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
 bool contextGate = assessmentDirection > 0 ? longContext : assessmentDirection < 0 ? shortContext : false
 bool locationGate = assessmentDirection > 0 ? longLocation : assessmentDirection < 0 ? shortLocation : false
 bool triggerGate = assessmentDirection > 0 ? longTrigger : assessmentDirection < 0 ? shortTrigger : false
@@ -200,4 +210,6 @@ bool economicsGate = assessmentDirection > 0 ? longEconomicsPass : assessmentDir
 bool safetyGate = guardrailReason == ""
 int readinessCount = (contextGate ? 1 : 0) + (locationGate ? 1 : 0) + (triggerGate ? 1 : 0) + (economicsGate ? 1 : 0) + (safetyGate ? 1 : 0)
 string readinessText = "C" + (contextGate ? "✓" : "·") + " L" + (locationGate ? "✓" : "·") + " T" + (triggerGate ? "✓" : "·") + " E" + (economicsGate ? "✓" : "·") + " S" + (safetyGate ? "✓" : "!")
-string qualityText = not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
+string qualityText = clash ? "NO TRADE" : not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
+
+waitingFor := clash ? "NO TRADE / CONFLICT" : candidate ? "Ready" : assessmentDirection==0 ? "WAIT" : not locationGate ? (assessmentDirection>0 ? "WATCH LONG ZONE" : "WATCH SHORT ZONE") : not triggerGate ? (assessmentDirection>0 ? "ARMED LONG" : "ARMED SHORT") : not economicsGate ? "WAIT / NET R" : "WAIT CONFIRMATION"

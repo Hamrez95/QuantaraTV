@@ -1,5 +1,5 @@
 //@version=6
-strategy("Quantara Vision Validation v0.7.0", "Quantara Vision", overlay = true, initial_capital=10000, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1, process_orders_on_close=true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+strategy("Quantara Vision Validation v0.8.0", "Quantara Vision", overlay = true, initial_capital=10000, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1, process_orders_on_close=true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
@@ -618,8 +618,10 @@ bool failedBreakUp = high > nz(lastHigh, high) and close < nz(lastHigh, close)
 bool failedBreakDown = low < nz(lastLow, low) and close > nz(lastLow, close)
 int sinceUp = ta.barssince(bosUp)
 int sinceDown = ta.barssince(bosDown)
-bool retestUp = sinceUp > 0 and sinceUp <= 12 and low <= nz(lastHigh, low) + atr * 0.2 and close > nz(lastHigh, close)
-bool retestDown = sinceDown > 0 and sinceDown <= 12 and high >= nz(lastLow, high) - atr * 0.2 and close < nz(lastLow, close)
+float breakHi=ta.valuewhen(bosUp,lastHigh,0)
+float breakLo=ta.valuewhen(bosDown,lastLow,0)
+bool retestUp = sinceUp > 0 and sinceUp <= 12 and low <= breakHi+atr*0.2 and close>breakHi and close>open
+bool retestDown = sinceDown > 0 and sinceDown <= 12 and high >= breakLo-atr*0.2 and close<breakLo and close<open
 int structureDir = bullStructure ? 1 : bearStructure ? -1 : emaFast > emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? 1 : emaFast < emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? -1 : 0
 if (bosUp or bosDown or chochUp or chochDown) and showStructure
     f_add_structure(bar_index, bosUp or chochUp ? low : high, chochUp or chochDown ? "CHoCH" : "BOS", chochUp or chochDown ? C_CRYPTO : C_INFO, not (bosUp or chochUp))
@@ -1052,8 +1054,17 @@ f_play(int dir) =>
     bool vwapTurn = up ? crossVwapUp : crossVwapDn
     bool tlBreak = up ? trendBreakUp[1] and low<=downTrendNow and close>downTrendNow : trendBreakDown[1] and high>=upTrendNow and close<upTrendNow
     not extraSetups or not reject ? "" : nyActive and raid ? "NY Reversal" : londonActive and asiaRaid ? "Asia Sweep" : londonBreak ? "London Breakout" : raid ? "Failed Breakout" : gapTest==dir ? (gapZone.flipped ? "Inverse FVG" : "FVG Retest") : orderTest==dir ? (orderZone.flipped ? "Breaker" : "Order Block") : tlBreak ? "Trendline Retest" : htfTouch ? "HTF Reversal" : vwapTurn ? "VWAP Reclaim" : squeeze[1] and impulseBreak ? "Squeeze Breakout" : impulsive and impulseBreak ? "Momentum" : (chop or structureDir==0) and (up ? nearSupport : nearResistance) ? "Range Reversal" : ""
-string playL = f_play(1)
-string playS = f_play(-1)
+f_family(bool up) =>
+    bool edge=up ? nearSupport : nearResistance
+    bool rejectZ=up ? bullCandleAligned and close>open : bearCandleAligned and close<open
+    bool failure=up ? bosDown[1] and close>breakLo : bosUp[1] and close<breakHi
+    failure and rejectZ ? "Failed Breakout" : edge and rejectZ and chop ? "Range Reversal" : edge and rejectZ and rev ? "HTF Reversal" : ""
+string playL = f_family(true)
+if playL==""
+    playL := f_play(1)
+string playS = f_family(false)
+if playS==""
+    playS := f_play(-1)
 
 // Decision engine: a candidate must pass independent Context → Location → Trigger → Economics gates.
 // EMA is supporting context only; it cannot produce a candidate by itself.
@@ -1106,7 +1117,8 @@ longScore := f_clamp(longScore, 0, 100)
 shortScore := f_clamp(shortScore, 0, 100)
 bool goodL = longSetupReady and longEconomicsPass
 bool goodS = shortSetupReady and shortEconomicsPass
-int rawDirection = goodL and goodS ? (longScore>shortScore ? 1 : longScore<shortScore ? -1 : 0) : goodL ? 1 : goodS ? -1 : 0
+bool clash=longSetupReady and shortSetupReady
+int rawDirection = clash ? 0 : goodL ? 1 : goodS ? -1 : 0
 float rawScore = rawDirection > 0 ? longScore : rawDirection < 0 ? shortScore : math.max(longScore, shortScore)
 string rawSetupName = rawDirection > 0 ? longPlaybookName : rawDirection < 0 ? shortPlaybookName : "No Complete Setup"
 string waitingFor = rawDirection != 0 ? "Ready" : longContext and longLocation ? "WAIT FOR BULLISH TRIGGER" : shortContext and shortLocation ? "WAIT FOR BEARISH TRIGGER" : longContext ? "WAIT FOR LONG LOCATION" : shortContext ? "WAIT FOR SHORT LOCATION" : "WAIT FOR CONTEXT"
@@ -1136,7 +1148,7 @@ string guardrailReason = configLock ? "CHECK SIZE / SPLITS / CHART" : lossLock ?
 bool candidate = signalsAllowed and not (rawDirection<0 and close<=math.max(close-tentativeShortTarget+tentativeShortRisk,tentativeShortRisk*3.5)) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
 bool earlyWatch = signalsAllowed and (longContext and longLocation or shortContext and shortLocation) and not candidate
 // A WATCH has no finished candidate direction yet. Show the stronger provisional side so its gate count is useful instead of misleadingly reading 1/5.
-int assessmentDirection = rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
+int assessmentDirection = clash ? 0 : rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
 bool contextGate = assessmentDirection > 0 ? longContext : assessmentDirection < 0 ? shortContext : false
 bool locationGate = assessmentDirection > 0 ? longLocation : assessmentDirection < 0 ? shortLocation : false
 bool triggerGate = assessmentDirection > 0 ? longTrigger : assessmentDirection < 0 ? shortTrigger : false
@@ -1144,7 +1156,9 @@ bool economicsGate = assessmentDirection > 0 ? longEconomicsPass : assessmentDir
 bool safetyGate = guardrailReason == ""
 int readinessCount = (contextGate ? 1 : 0) + (locationGate ? 1 : 0) + (triggerGate ? 1 : 0) + (economicsGate ? 1 : 0) + (safetyGate ? 1 : 0)
 string readinessText = "C" + (contextGate ? "✓" : "·") + " L" + (locationGate ? "✓" : "·") + " T" + (triggerGate ? "✓" : "·") + " E" + (economicsGate ? "✓" : "·") + " S" + (safetyGate ? "✓" : "!")
-string qualityText = not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
+string qualityText = clash ? "NO TRADE" : not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
+
+waitingFor := clash ? "NO TRADE / CONFLICT" : candidate ? "Ready" : assessmentDirection==0 ? "WAIT" : not locationGate ? (assessmentDirection>0 ? "WATCH LONG ZONE" : "WATCH SHORT ZONE") : not triggerGate ? (assessmentDirection>0 ? "ARMED LONG" : "ARMED SHORT") : not economicsGate ? "WAIT / NET R" : "WAIT CONFIRMATION"
 
 var string signalState = "None"
 var int signalDirection = 0
@@ -1533,7 +1547,7 @@ if barstate.islast
         string panelQuality = activeState ? activeQuality : qualityText
         string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
         string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.7.0" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
+        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.8.0" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
         f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
         f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
         if not activeState and displayMode != "Minimal"
@@ -1675,7 +1689,7 @@ if alertWorkflow=="All"
     events += mtfSum!=mtfSum[1] ? "MTF " : ""
     events += activeSession!=activeSession[1] ? "SESSION " : ""
     events += radarNotice!="" ? "RADAR " : ""
-string meta = "{\"version\":\"0.7.0\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string meta = "{\"version\":\"0.8.0\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
 string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(tp2)+",\"tp3\":"+f_json_num(tp3)+",\"rr\":"+f_json_num(netRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
 string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
 string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"

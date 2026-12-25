@@ -347,8 +347,10 @@ bool failedBreakUp = high > nz(lastHigh, high) and close < nz(lastHigh, close)
 bool failedBreakDown = low < nz(lastLow, low) and close > nz(lastLow, close)
 int sinceUp = ta.barssince(bosUp)
 int sinceDown = ta.barssince(bosDown)
-bool retestUp = sinceUp > 0 and sinceUp <= 12 and low <= nz(lastHigh, low) + atr * 0.2 and close > nz(lastHigh, close)
-bool retestDown = sinceDown > 0 and sinceDown <= 12 and high >= nz(lastLow, high) - atr * 0.2 and close < nz(lastLow, close)
+float breakHi=ta.valuewhen(bosUp,lastHigh,0)
+float breakLo=ta.valuewhen(bosDown,lastLow,0)
+bool retestUp = sinceUp > 0 and sinceUp <= 12 and low <= breakHi+atr*0.2 and close>breakHi and close>open
+bool retestDown = sinceDown > 0 and sinceDown <= 12 and high >= breakLo-atr*0.2 and close<breakLo and close<open
 int structureDir = bullStructure ? 1 : bearStructure ? -1 : emaFast > emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? 1 : emaFast < emaSlow and math.abs(emaFast - emaSlow) > atr * 0.25 ? -1 : 0
 if (bosUp or bosDown or chochUp or chochDown) and showStructure
     f_add_structure(bar_index, bosUp or chochUp ? low : high, chochUp or chochDown ? "CHoCH" : "BOS", chochUp or chochDown ? C_CRYPTO : C_INFO, not (bosUp or chochUp))
