@@ -244,8 +244,8 @@ float conversion = autoFx and accountCurrency!=syminfo.currency ? request.curren
 float contractMultiplier = (autoPoint ? syminfo.pointvalue : manualPoint) * conversion
 float pipSizeInput = autoPoint and syminfo.type=="forex" ? (syminfo.currency=="JPY" ? 0.01 : 0.0001) : manualPip
 float stepQty = qtyStep>0 ? qtyStep : nz(syminfo.mincontract,1)
-float tp1ClosePct = math.min(partOne,100)
-float tp2ClosePct = math.min(partTwo,100-tp1ClosePct)
+var float tp1ClosePct = math.min(partOne,100)
+var float tp2ClosePct = math.min(partTwo,100-tp1ClosePct)
 bool mobile = displayMode=="Mobile"
 bool learn = displayMode=="Education" or detail
 f_signed(float x,float w) => na(x) ? 0.0 : math.sign(x)*w

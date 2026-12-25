@@ -1,5 +1,5 @@
 //@version=6
-indicator("Quantara Vision v0.8.0", "Quantara Vision", overlay = true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+indicator("Quantara Vision v0.9.0", "Quantara Vision", overlay = true, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
@@ -247,8 +247,8 @@ float conversion = autoFx and accountCurrency!=syminfo.currency ? request.curren
 float contractMultiplier = (autoPoint ? syminfo.pointvalue : manualPoint) * conversion
 float pipSizeInput = autoPoint and syminfo.type=="forex" ? (syminfo.currency=="JPY" ? 0.01 : 0.0001) : manualPip
 float stepQty = qtyStep>0 ? qtyStep : nz(syminfo.mincontract,1)
-float tp1ClosePct = math.min(partOne,100)
-float tp2ClosePct = math.min(partTwo,100-tp1ClosePct)
+var float tp1ClosePct = math.min(partOne,100)
+var float tp2ClosePct = math.min(partTwo,100-tp1ClosePct)
 bool mobile = displayMode=="Mobile"
 bool learn = displayMode=="Education" or detail
 f_signed(float x,float w) => na(x) ? 0.0 : math.sign(x)*w
@@ -1068,19 +1068,53 @@ if playS==""
 
 // Decision engine: a candidate must pass independent Context → Location → Trigger → Economics gates.
 // EMA is supporting context only; it cannot produce a candidate by itself.
-float tentativeLongStop = math.round_to_mintick((not na(nearestSupport) ? nearestSupport : nz(lastLow, low)) - atr * 0.20)
-float tentativeShortStop = math.round_to_mintick((not na(nearestResistance) ? nearestResistance : nz(lastHigh, high)) + atr * 0.20)
-float tentativeLongRisk = (close - tentativeLongStop)
-float tentativeShortRisk = (tentativeShortStop - close)
-float tentativeLongTarget = math.round_to_mintick(not na(nearestResistance) and nearestResistance > close ? nearestResistance : close + tentativeLongRisk * 2.5)
-float tentativeShortTarget = math.round_to_mintick(not na(nearestSupport) and nearestSupport < close ? nearestSupport : close - tentativeShortRisk * 2.5)
+f_edge(float price,int d) =>
+    int ix=array.indexof(srPrices,price)
+    ix<0 ? price : price+d*widths.get(ix)
+float noise=math.max((spreadTicks+slippageTicks+2)*syminfo.mintick,0.12*atr+0.15*ta.sma(high-low-math.abs(close-open),10))
+float anchorL=sweepLow ? low : retestUp ? math.min(low,breakHi) : nz(f_edge(nearestSupport,-1),nz(lastLow,low))
+float anchorS=sweepHigh ? high : retestDown ? math.max(high,breakLo) : nz(f_edge(nearestResistance,1),nz(lastHigh,high))
+float tentativeLongStop=math.round_to_mintick(math.min(anchorL,low)-noise)
+float tentativeShortStop=math.round_to_mintick(math.max(anchorS,high)+noise)
+float tentativeLongRisk=close-tentativeLongStop
+float tentativeShortRisk=tentativeShortStop-close
 float tentativeCost = close * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
-float tentativeLongNetRR = tentativeLongRisk > 0 ? (math.abs(tentativeLongTarget - close) - tentativeCost) / (tentativeLongRisk + tentativeCost) : na
-float tentativeShortNetRR = tentativeShortRisk > 0 ? (math.abs(close - tentativeShortTarget) - tentativeCost) / (tentativeShortRisk + tentativeCost) : na
+f_ladder(int d,float risk) =>
+    float first=na
+    float second=na
+    float third=na
+    if srPrices.size()>0
+        for k=0 to srPrices.size()-1
+            float dist=math.round_to_mintick(d*(srPrices.get(k)-close)-widths.get(k))
+            if pending.get(k)==0 and srIsSupport.get(k)==(d<0) and d*(srPrices.get(k)-close)>0
+                dist:=math.max(0,dist)
+                if na(first) or dist<first
+                    third:=second
+                    second:=first
+                    first:=dist
+                else if na(second) or dist<second
+                    third:=second
+                    second:=dist
+                else if na(third) or dist<third
+                    third:=dist
+    float gap=math.max(2*syminfo.mintick,atr*0.25)
+    if second-first<gap
+        second:=third
+        third:=na
+    if third-second<gap
+        third:=na
+    int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
+    float a1=n==1 ? 100 : partOne
+    float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
+    float reward=(first*a1+nz(second)*a2+nz(third)*(100-a1-a2))/100
+    float ratio=n>0 and first>tentativeCost and risk>0 ? (reward-tentativeCost)/(risk+tentativeCost) : na
+    [close+d*first,close+d*nz(second,first),close+d*nz(third,nz(second,first)),n,ratio]
+[l1,tentativeLongTarget,l3,nL,tentativeLongNetRR]=f_ladder(1,tentativeLongRisk)
+[s1,tentativeShortTarget,s3,nS,tentativeShortNetRR]=f_ladder(-1,tentativeShortRisk)
 bool longStopTooWide = tentativeLongRisk > atr * maxStopAtr
 bool shortStopTooWide = tentativeShortRisk > atr * maxStopAtr
-bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide) and tentativeLongRisk>=syminfo.mintick and math.abs(tentativeLongTarget-close)>1.5*tentativeLongRisk+syminfo.mintick
-bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide) and tentativeShortRisk>=syminfo.mintick and math.abs(tentativeShortTarget-close)>1.5*tentativeShortRisk+syminfo.mintick
+bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide) and tentativeLongRisk>=syminfo.mintick
+bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide) and tentativeShortRisk>=syminfo.mintick
 bool longContext = structureDir > 0 and (not useMtf or mtfSum >= 1)
 bool shortContext = structureDir < 0 and (not useMtf or mtfSum <= -1)
 bool longLocation = nearSupport or nearChannelSupport
@@ -1145,7 +1179,7 @@ float proposedQty = f_qty(configuredRiskCapital,rawDirection>0 ? tentativeLongRi
 bool lossLock = dayNet<=-accountBalance*lossPct/100 or weekNet<=-accountBalance*weeklyPct/100
 bool configLock = na(conversion) or conversion<=0 or accountBalance<=0 or rawDirection!=0 and proposedQty<=0 or partOne+partTwo>100 or not chart.is_standard
 string guardrailReason = configLock ? "CHECK SIZE / SPLITS / CHART" : lossLock ? "MODEL LOSS LIMIT" : eventBlackout ? eventStatus : dailyPlanLimit ? "DAILY PLAN LIMIT" : dailyRiskLimit ? "DAILY RISK BUDGET" : stopStreakCooldown ? "STOP-STREAK COOLDOWN" : ""
-bool candidate = signalsAllowed and not (rawDirection<0 and close<=math.max(close-tentativeShortTarget+tentativeShortRisk,tentativeShortRisk*3.5)) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
+bool candidate = signalsAllowed and (rawDirection>=0 or s3>0) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
 bool earlyWatch = signalsAllowed and (longContext and longLocation or shortContext and shortLocation) and not candidate
 // A WATCH has no finished candidate direction yet. Show the stronger provisional side so its gate count is useful instead of misleadingly reading 1/5.
 int assessmentDirection = clash ? 0 : rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir
@@ -1160,6 +1194,7 @@ string qualityText = clash ? "NO TRADE" : not candidate ? (assessmentDirection>0
 
 waitingFor := clash ? "NO TRADE / CONFLICT" : candidate ? "Ready" : assessmentDirection==0 ? "WAIT" : not locationGate ? (assessmentDirection>0 ? "WATCH LONG ZONE" : "WATCH SHORT ZONE") : not triggerGate ? (assessmentDirection>0 ? "ARMED LONG" : "ARMED SHORT") : not economicsGate ? "WAIT / NET R" : "WAIT CONFIRMATION"
 
+var int targets=0
 var string signalState = "None"
 var int signalDirection = 0
 var float entry = na
@@ -1213,8 +1248,8 @@ if activeState and barConfirmed
     invalidatedNow := signalDirection > 0 ? low <= stop : high >= stop
     stoppedNow := invalidatedNow
     target1Now := not tp1Hit and (signalDirection > 0 ? high >= tp1 : low <= tp1)
-    target2Now := not tp2Hit and (signalDirection > 0 ? high >= tp2 : low <= tp2)
-    target3Now := not tp3Hit and (signalDirection > 0 ? high >= tp3 : low <= tp3)
+    target2Now := targets>=2 and not tp2Hit and (signalDirection > 0 ? high >= tp2 : low <= tp2)
+    target3Now := targets>=3 and not tp3Hit and (signalDirection > 0 ? high >= tp3 : low <= tp3)
     ambiguousBar := invalidatedNow and (target1Now or target2Now or target3Now)
     if ambiguousBar
         target1Now := false
@@ -1254,9 +1289,12 @@ else if not activeState and candidate and reentryAllowed
     float structuralStop = rawDirection > 0 ? tentativeLongStop : tentativeShortStop
     float structuralDistance = math.abs(entry - structuralStop)
     stop := structuralStop
-    tp1 := math.round_to_mintick(rawDirection > 0 ? entry + structuralDistance * 1.5 : entry - structuralDistance * 1.5)
-    tp2 := rawDirection > 0 ? tentativeLongTarget : tentativeShortTarget
-    tp3 := math.round_to_mintick(rawDirection > 0 ? math.max(tp2+math.max(syminfo.mintick,structuralDistance), entry + structuralDistance * 3.5) : math.min(tp2-math.max(syminfo.mintick,structuralDistance), entry - structuralDistance * 3.5))
+    targets := rawDirection>0 ? nL : nS
+    tp1ClosePct := targets==1 ? 100 : partOne
+    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? partTwo : 0
+    tp1 := rawDirection>0 ? l1 : s1
+    tp2 := rawDirection>0 ? tentativeLongTarget : tentativeShortTarget
+    tp3 := rawDirection>0 ? l3 : s3
     initialStop := stop
     initialUnits := proposedQty
     remaining := initialUnits
@@ -1300,7 +1338,7 @@ float estimatedMargin = notional/suggestedLeverage
 float netRR = stopDistance>0 ? (math.abs(tp2-entry)-fixedCost)/(stopDistance+fixedCost) : na
 float blended = (tp1*tp1ClosePct+tp2*tp2ClosePct+tp3*(100-tp1ClosePct-tp2ClosePct))/100
 float weightedRR = (signalDirection*(blended-entry)-fixedCost)/(stopDistance+fixedCost)
-float lastEntry = (tp2+minRR*initialStop)/(1+minRR)-signalDirection*fixedCost
+float lastEntry = (blended+minRR*initialStop)/(1+minRR)-signalDirection*fixedCost
 bool late = activeState and (close-lastEntry)*signalDirection>0
 float forexLots = units/forexLotUnits
 float forexStopPips = stopDistance/pipSizeInput
@@ -1308,7 +1346,7 @@ float modelR = modelPnl/(initialUnits*netRiskPerUnit)
 float approxLiq = entry*(1-signalDirection/suggestedLeverage)
 float maxFav = signalDirection>0 ? excursionHi-entry : entry-excursionLo
 float maxAdv = signalDirection>0 ? entry-excursionLo : excursionHi-entry
-bool weakEconomics = not na(netRR) and netRR < minRR
+bool weakEconomics = not na(weightedRR) and weightedRR < minRR
 
 var line entryLine = na
 var line stopLine = na
@@ -1325,8 +1363,8 @@ if newCandidate and showRiskPlan and displayMode != "Radar Focus"
     entryLine := line.new(bar_index, entry, bar_index + 25, entry, color = C_INFO, extend = extend.none)
     stopLine := line.new(bar_index, stop, bar_index + 25, stop, color = C_BEAR, width = 2)
     tp1Line := line.new(bar_index, tp1, bar_index + 25, tp1, color = C_BULL)
-    tp2Line := line.new(bar_index, tp2, bar_index + 25, tp2, color = C_BULL)
-    tp3Line := line.new(bar_index, tp3, bar_index + 25, tp3, color = C_BULL, style = line.style_dashed)
+    tp2Line := targets<2 ? na : line.new(bar_index, tp2, bar_index + 25, tp2, color = C_BULL)
+    tp3Line := targets<3 ? na : line.new(bar_index, tp3, bar_index + 25, tp3, color = C_BULL, style = line.style_dashed)
     if showRiskZones
         riskBox := box.new(bar_index, math.max(entry, stop), bar_index + 25, math.min(entry, stop), bgcolor = color.new(C_BEAR, 94), border_color = color.new(C_BEAR, 72))
         rewardBox := box.new(bar_index, math.max(entry, tp3), bar_index + 25, math.min(entry, tp3), bgcolor = color.new(C_BULL, 95), border_color = color.new(C_BULL, 72))
@@ -1547,7 +1585,7 @@ if barstate.islast
         string panelQuality = activeState ? activeQuality : qualityText
         string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
         string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.8.0" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
+        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v0.9.0" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
         f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
         f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
         if not activeState and displayMode != "Minimal"
@@ -1558,8 +1596,8 @@ if barstate.islast
             f_cell(0, row, "MTF", C_MUTED, C_PANEL, text.align_left, "Confirmed multi-timeframe trend states. ▲ bullish, ▼ bearish, ◆ range/conflicted, … unavailable because the selected timeframe is lower than the chart. HTF values use closed bars."), f_cell(1, row, f_tf_name(tf1) + " " + f_tf_mark(mtf1), f_tf_color(mtf1)), f_cell(2, row, f_tf_name(tf2) + " " + f_tf_mark(mtf2) + "  " + f_tf_name(tf3) + " " + f_tf_mark(mtf3), f_dir_color(mtfSum)), f_cell(3, row, f_tf_name(tf4) + " " + f_tf_mark(mtf4)+"  "+f_tf_name(tf5)+" "+f_tf_mark(mtf5), f_tf_color(mtf4)), row += 1
         if activeState
             f_cell(0, row, "ENTRY", C_MUTED, C_PANEL, text.align_left, "Reference entry captured when the candidate was confirmed."), f_cell(1, row, f_fmt(entry), C_INFO), f_cell(2, row, "STOP", C_MUTED, C_PANEL, text.align_left, "Structural invalidation price. The stop is never widened after activation."), f_cell(3, row, f_fmt(stop), C_BEAR), row += 1
-            f_cell(0, row, "TP1", C_MUTED, C_PANEL, text.align_left, "First planned profit objective at 1.5 times the initial stop distance."), f_cell(1, row, f_fmt(tp1), C_BULL), f_cell(2, row, "TP2", C_MUTED, C_PANEL, text.align_left, "Second planned profit objective at 2.5 times the initial stop distance."), f_cell(3, row, f_fmt(tp2), C_BULL), row += 1
-            f_cell(0, row, "TP3", C_MUTED, C_PANEL, text.align_left, "Final planned profit objective at least 3.5 times the initial stop distance."), f_cell(1, row, f_fmt(tp3), C_BULL), f_cell(2, row, "NET TP2 R:R", C_MUTED, C_PANEL, text.align_left, "Estimated reward-to-risk after configured fees, spread, and slippage."), f_cell(3, row, na(netRR) ? "—" : "1:" + str.tostring(netRR, "#.##"), weakEconomics ? C_WARN : C_BULL), row += 1
+            f_cell(0, row, "TP1", C_MUTED, C_PANEL, text.align_left, "Nearest opposing band edge."), f_cell(1, row, f_fmt(tp1), C_BULL), f_cell(2, row, "TP2", C_MUTED, C_PANEL, text.align_left, "Second planned profit objective at 2.5 times the initial stop distance."), f_cell(3, row, (targets>=2 ? f_fmt(tp2) : "—"), C_BULL), row += 1
+            f_cell(0, row, "TP3", C_MUTED, C_PANEL, text.align_left, "Third independent obstacle if available."), f_cell(1, row, (targets>=3 ? f_fmt(tp3) : "—"), C_BULL), f_cell(2, row, "NET PLAN R", C_MUTED, C_PANEL, text.align_left, "Estimated reward-to-risk after configured fees, spread, and slippage."), f_cell(3, row, na(weightedRR) ? "—" : "1:" + str.tostring(weightedRR, "#.##"), weakEconomics ? C_WARN : C_BULL), row += 1
             if not beginnerMode or displayMode == "Full"
                 f_cell(0, row, isForex ? "Lots approx." : "Units", C_MUTED), f_cell(1, row, str.tostring(isForex ? forexLots : units, "#.####"), C_TEXT), f_cell(2, row, "Margin est.", C_MUTED), f_cell(3, row, str.tostring(estimatedMargin, "#.##") + " " + accountCurrency, C_TEXT), row += 1
             f_cell(0, row, "INVALIDATION", C_WARN, C_PANEL, text.align_left, "Price condition that makes the setup thesis invalid."), f_cell(1, row, signalDirection > 0 ? "Below stop" : "Above stop", C_WARN), f_cell(2, row, "RISK", C_MUTED, C_PANEL, text.align_left, "Planned account risk from your Risk Management settings."), f_cell(3, row, str.tostring(riskCapital, "#.##") + " " + accountCurrency, C_TEXT), row += 1
@@ -1689,7 +1727,7 @@ if alertWorkflow=="All"
     events += mtfSum!=mtfSum[1] ? "MTF " : ""
     events += activeSession!=activeSession[1] ? "SESSION " : ""
     events += radarNotice!="" ? "RADAR " : ""
-string meta = "{\"version\":\"0.8.0\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string meta = "{\"version\":\"0.9.0\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
 string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(tp2)+",\"tp3\":"+f_json_num(tp3)+",\"rr\":"+f_json_num(netRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
 string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
 string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"

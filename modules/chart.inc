@@ -13,8 +13,8 @@ if newCandidate and showRiskPlan and displayMode != "Radar Focus"
     entryLine := line.new(bar_index, entry, bar_index + 25, entry, color = C_INFO, extend = extend.none)
     stopLine := line.new(bar_index, stop, bar_index + 25, stop, color = C_BEAR, width = 2)
     tp1Line := line.new(bar_index, tp1, bar_index + 25, tp1, color = C_BULL)
-    tp2Line := line.new(bar_index, tp2, bar_index + 25, tp2, color = C_BULL)
-    tp3Line := line.new(bar_index, tp3, bar_index + 25, tp3, color = C_BULL, style = line.style_dashed)
+    tp2Line := targets<2 ? na : line.new(bar_index, tp2, bar_index + 25, tp2, color = C_BULL)
+    tp3Line := targets<3 ? na : line.new(bar_index, tp3, bar_index + 25, tp3, color = C_BULL, style = line.style_dashed)
     if showRiskZones
         riskBox := box.new(bar_index, math.max(entry, stop), bar_index + 25, math.min(entry, stop), bgcolor = color.new(C_BEAR, 94), border_color = color.new(C_BEAR, 72))
         rewardBox := box.new(bar_index, math.max(entry, tp3), bar_index + 25, math.min(entry, tp3), bgcolor = color.new(C_BULL, 95), border_color = color.new(C_BULL, 72))

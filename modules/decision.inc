@@ -122,19 +122,53 @@ if playS==""
 
 // Decision engine: a candidate must pass independent Context → Location → Trigger → Economics gates.
 // EMA is supporting context only; it cannot produce a candidate by itself.
-float tentativeLongStop = math.round_to_mintick((not na(nearestSupport) ? nearestSupport : nz(lastLow, low)) - atr * 0.20)
-float tentativeShortStop = math.round_to_mintick((not na(nearestResistance) ? nearestResistance : nz(lastHigh, high)) + atr * 0.20)
-float tentativeLongRisk = (close - tentativeLongStop)
-float tentativeShortRisk = (tentativeShortStop - close)
-float tentativeLongTarget = math.round_to_mintick(not na(nearestResistance) and nearestResistance > close ? nearestResistance : close + tentativeLongRisk * 2.5)
-float tentativeShortTarget = math.round_to_mintick(not na(nearestSupport) and nearestSupport < close ? nearestSupport : close - tentativeShortRisk * 2.5)
+f_edge(float price,int d) =>
+    int ix=array.indexof(srPrices,price)
+    ix<0 ? price : price+d*widths.get(ix)
+float noise=math.max((spreadTicks+slippageTicks+2)*syminfo.mintick,0.12*atr+0.15*ta.sma(high-low-math.abs(close-open),10))
+float anchorL=sweepLow ? low : retestUp ? math.min(low,breakHi) : nz(f_edge(nearestSupport,-1),nz(lastLow,low))
+float anchorS=sweepHigh ? high : retestDown ? math.max(high,breakLo) : nz(f_edge(nearestResistance,1),nz(lastHigh,high))
+float tentativeLongStop=math.round_to_mintick(math.min(anchorL,low)-noise)
+float tentativeShortStop=math.round_to_mintick(math.max(anchorS,high)+noise)
+float tentativeLongRisk=close-tentativeLongStop
+float tentativeShortRisk=tentativeShortStop-close
 float tentativeCost = close * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
-float tentativeLongNetRR = tentativeLongRisk > 0 ? (math.abs(tentativeLongTarget - close) - tentativeCost) / (tentativeLongRisk + tentativeCost) : na
-float tentativeShortNetRR = tentativeShortRisk > 0 ? (math.abs(close - tentativeShortTarget) - tentativeCost) / (tentativeShortRisk + tentativeCost) : na
+f_ladder(int d,float risk) =>
+    float first=na
+    float second=na
+    float third=na
+    if srPrices.size()>0
+        for k=0 to srPrices.size()-1
+            float dist=math.round_to_mintick(d*(srPrices.get(k)-close)-widths.get(k))
+            if pending.get(k)==0 and srIsSupport.get(k)==(d<0) and d*(srPrices.get(k)-close)>0
+                dist:=math.max(0,dist)
+                if na(first) or dist<first
+                    third:=second
+                    second:=first
+                    first:=dist
+                else if na(second) or dist<second
+                    third:=second
+                    second:=dist
+                else if na(third) or dist<third
+                    third:=dist
+    float gap=math.max(2*syminfo.mintick,atr*0.25)
+    if second-first<gap
+        second:=third
+        third:=na
+    if third-second<gap
+        third:=na
+    int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
+    float a1=n==1 ? 100 : partOne
+    float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
+    float reward=(first*a1+nz(second)*a2+nz(third)*(100-a1-a2))/100
+    float ratio=n>0 and first>tentativeCost and risk>0 ? (reward-tentativeCost)/(risk+tentativeCost) : na
+    [close+d*first,close+d*nz(second,first),close+d*nz(third,nz(second,first)),n,ratio]
+[l1,tentativeLongTarget,l3,nL,tentativeLongNetRR]=f_ladder(1,tentativeLongRisk)
+[s1,tentativeShortTarget,s3,nS,tentativeShortNetRR]=f_ladder(-1,tentativeShortRisk)
 bool longStopTooWide = tentativeLongRisk > atr * maxStopAtr
 bool shortStopTooWide = tentativeShortRisk > atr * maxStopAtr
-bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide) and tentativeLongRisk>=syminfo.mintick and math.abs(tentativeLongTarget-close)>1.5*tentativeLongRisk+syminfo.mintick
-bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide) and tentativeShortRisk>=syminfo.mintick and math.abs(tentativeShortTarget-close)>1.5*tentativeShortRisk+syminfo.mintick
+bool longEconomicsPass = not na(tentativeLongNetRR) and tentativeLongNetRR >= minRR and (not rejectWideStops or not longStopTooWide) and tentativeLongRisk>=syminfo.mintick
+bool shortEconomicsPass = not na(tentativeShortNetRR) and tentativeShortNetRR >= minRR and (not rejectWideStops or not shortStopTooWide) and tentativeShortRisk>=syminfo.mintick
 bool longContext = structureDir > 0 and (not useMtf or mtfSum >= 1)
 bool shortContext = structureDir < 0 and (not useMtf or mtfSum <= -1)
 bool longLocation = nearSupport or nearChannelSupport
@@ -199,7 +233,7 @@ float proposedQty = f_qty(configuredRiskCapital,rawDirection>0 ? tentativeLongRi
 bool lossLock = dayNet<=-accountBalance*lossPct/100 or weekNet<=-accountBalance*weeklyPct/100
 bool configLock = na(conversion) or conversion<=0 or accountBalance<=0 or rawDirection!=0 and proposedQty<=0 or partOne+partTwo>100 or not chart.is_standard
 string guardrailReason = configLock ? "CHECK SIZE / SPLITS / CHART" : lossLock ? "MODEL LOSS LIMIT" : eventBlackout ? eventStatus : dailyPlanLimit ? "DAILY PLAN LIMIT" : dailyRiskLimit ? "DAILY RISK BUDGET" : stopStreakCooldown ? "STOP-STREAK COOLDOWN" : ""
-bool candidate = signalsAllowed and not (rawDirection<0 and close<=math.max(close-tentativeShortTarget+tentativeShortRisk,tentativeShortRisk*3.5)) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
+bool candidate = signalsAllowed and (rawDirection>=0 or s3>0) and barConfirmed and rawDirection != 0 and rawScore >= minScoreEff and not blockedByEvent and not dailyPlanLimit and not dailyRiskLimit and not stopStreakCooldown and guardrailReason==""
 bool earlyWatch = signalsAllowed and (longContext and longLocation or shortContext and shortLocation) and not candidate
 // A WATCH has no finished candidate direction yet. Show the stronger provisional side so its gate count is useful instead of misleadingly reading 1/5.
 int assessmentDirection = clash ? 0 : rawDirection != 0 ? rawDirection : longScore > shortScore ? 1 : shortScore > longScore ? -1 : structureDir

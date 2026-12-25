@@ -1,3 +1,4 @@
+var int targets=0
 var string signalState = "None"
 var int signalDirection = 0
 var float entry = na
@@ -51,8 +52,8 @@ if activeState and barConfirmed
     invalidatedNow := signalDirection > 0 ? low <= stop : high >= stop
     stoppedNow := invalidatedNow
     target1Now := not tp1Hit and (signalDirection > 0 ? high >= tp1 : low <= tp1)
-    target2Now := not tp2Hit and (signalDirection > 0 ? high >= tp2 : low <= tp2)
-    target3Now := not tp3Hit and (signalDirection > 0 ? high >= tp3 : low <= tp3)
+    target2Now := targets>=2 and not tp2Hit and (signalDirection > 0 ? high >= tp2 : low <= tp2)
+    target3Now := targets>=3 and not tp3Hit and (signalDirection > 0 ? high >= tp3 : low <= tp3)
     ambiguousBar := invalidatedNow and (target1Now or target2Now or target3Now)
     if ambiguousBar
         target1Now := false
@@ -92,9 +93,12 @@ else if not activeState and candidate and reentryAllowed
     float structuralStop = rawDirection > 0 ? tentativeLongStop : tentativeShortStop
     float structuralDistance = math.abs(entry - structuralStop)
     stop := structuralStop
-    tp1 := math.round_to_mintick(rawDirection > 0 ? entry + structuralDistance * 1.5 : entry - structuralDistance * 1.5)
-    tp2 := rawDirection > 0 ? tentativeLongTarget : tentativeShortTarget
-    tp3 := math.round_to_mintick(rawDirection > 0 ? math.max(tp2+math.max(syminfo.mintick,structuralDistance), entry + structuralDistance * 3.5) : math.min(tp2-math.max(syminfo.mintick,structuralDistance), entry - structuralDistance * 3.5))
+    targets := rawDirection>0 ? nL : nS
+    tp1ClosePct := targets==1 ? 100 : partOne
+    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? partTwo : 0
+    tp1 := rawDirection>0 ? l1 : s1
+    tp2 := rawDirection>0 ? tentativeLongTarget : tentativeShortTarget
+    tp3 := rawDirection>0 ? l3 : s3
     initialStop := stop
     initialUnits := proposedQty
     remaining := initialUnits
@@ -138,7 +142,7 @@ float estimatedMargin = notional/suggestedLeverage
 float netRR = stopDistance>0 ? (math.abs(tp2-entry)-fixedCost)/(stopDistance+fixedCost) : na
 float blended = (tp1*tp1ClosePct+tp2*tp2ClosePct+tp3*(100-tp1ClosePct-tp2ClosePct))/100
 float weightedRR = (signalDirection*(blended-entry)-fixedCost)/(stopDistance+fixedCost)
-float lastEntry = (tp2+minRR*initialStop)/(1+minRR)-signalDirection*fixedCost
+float lastEntry = (blended+minRR*initialStop)/(1+minRR)-signalDirection*fixedCost
 bool late = activeState and (close-lastEntry)*signalDirection>0
 float forexLots = units/forexLotUnits
 float forexStopPips = stopDistance/pipSizeInput
@@ -146,4 +150,4 @@ float modelR = modelPnl/(initialUnits*netRiskPerUnit)
 float approxLiq = entry*(1-signalDirection/suggestedLeverage)
 float maxFav = signalDirection>0 ? excursionHi-entry : entry-excursionLo
 float maxAdv = signalDirection>0 ? entry-excursionLo : excursionHi-entry
-bool weakEconomics = not na(netRR) and netRR < minRR
+bool weakEconomics = not na(weightedRR) and weightedRR < minRR
