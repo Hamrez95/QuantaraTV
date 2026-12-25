@@ -1,16 +1,3 @@
-// Confirmed higher-timeframe bundle: all fields use a one-bar offset with lookahead_on.
-// The same five request contexts now carry EMA/RSI plus confirmed pivots in UDT objects.
-// UDT transport also avoids Pine's combined tuple-element ceiling.
-MtfData rawM1 = request.security(syminfo.tickerid, tf1, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData rawM2 = request.security(syminfo.tickerid, tf2, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData rawM3 = request.security(syminfo.tickerid, tf3, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData rawM4 = request.security(syminfo.tickerid, tf4, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData rawM5 = request.security(syminfo.tickerid, tf5, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
-MtfData m1 = na(rawM1) ? MtfData.new() : rawM1
-MtfData m2 = na(rawM2) ? MtfData.new() : rawM2
-MtfData m3 = na(rawM3) ? MtfData.new() : rawM3
-MtfData m4 = na(rawM4) ? MtfData.new() : rawM4
-MtfData m5 = na(rawM5) ? MtfData.new() : rawM5
 bool tf1Usable = timeframe.in_seconds(tf1) >= chartSeconds
 bool tf2Usable = timeframe.in_seconds(tf2) >= chartSeconds
 bool tf3Usable = timeframe.in_seconds(tf3) >= chartSeconds

@@ -129,6 +129,26 @@ var int lastLowBar = na
 var int prevLowBar = na
 var array<label> structureLabels = array.new<label>()
 var array<float> srPrices = array.new<float>()
+// Confirmed higher-timeframe bundle: all fields use a one-bar offset with lookahead_on.
+// The same five request contexts now carry EMA/RSI plus confirmed pivots in UDT objects.
+// UDT transport also avoids Pine's combined tuple-element ceiling.
+MtfData rawM1 = request.security(syminfo.tickerid, tf1, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM2 = request.security(syminfo.tickerid, tf2, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM3 = request.security(syminfo.tickerid, tf3, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM4 = request.security(syminfo.tickerid, tf4, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData rawM5 = request.security(syminfo.tickerid, tf5, f_mtf_data(pivotEff), lookahead = barmerge.lookahead_on, calc_bars_count = requestBars)
+MtfData m1 = na(rawM1) ? MtfData.new() : rawM1
+MtfData m2 = na(rawM2) ? MtfData.new() : rawM2
+MtfData m3 = na(rawM3) ? MtfData.new() : rawM3
+MtfData m4 = na(rawM4) ? MtfData.new() : rawM4
+MtfData m5 = na(rawM5) ? MtfData.new() : rawM5
+[weekLo,weekHi] = request.security(syminfo.tickerid,"1W",[ta.pivotlow(2,2)[1],ta.pivothigh(2,2)[1]],lookahead=barmerge.lookahead_on)
+var array<box> bands = array.new<box>()
+var array<float> widths = array.new_float()
+var array<int> pending = array.new_int()
+var array<float> strength = array.new_float()
+var array<float> vz = array.new_float()
+var array<string> origins = array.new_string()
 var array<int> srFresh = array.new_int()
 var array<int> srTouches = array.new<int>()
 var array<bool> srIsSupport = array.new<bool>()
@@ -143,19 +163,32 @@ f_add_structure(int x, float y, string txt, color clr, bool above) =>
         array.push(structureLabels, lb)
         if array.size(structureLabels) > maxStructureLabels
             label.delete(array.shift(structureLabels))
-f_add_level(float price, bool support, int originBar) =>
+f_add_level(float price, bool support, int originBar, string src) =>
+    float hw = math.max(syminfo.mintick*2,nz(atr,high-low)*0.18)
     bool merged = false
     if array.size(srPrices) > 0
         for i = 0 to array.size(srPrices) - 1
-            if math.abs(array.get(srPrices, i) - price) <= atr * clusterAtr
+            if srIsSupport.get(i)==support and math.abs(srPrices.get(i)-price)<=atr*clusterAtr
+                if not str.contains(origins.get(i),"|"+src+"|")
+                    origins.set(i,origins.get(i)+src+"|")
+                if bar_index-srFresh.get(i)<3
+                    merged := true
+                    break
+                widths.set(i,math.max(hw,widths.get(i)))
                 float combined = (array.get(srPrices, i) * array.get(srTouches, i) + price) / (array.get(srTouches, i) + 1)
                 array.set(srPrices, i, combined)
                 array.set(srTouches, i, array.get(srTouches, i) + 1)
-                srFresh.set(i,originBar)
+                srFresh.set(i,bar_index)
                 merged := true
                 break
     if not merged
-        srFresh.push(originBar)
+        srFresh.push(bar_index)
+        widths.push(hw)
+        bands.push(box.new(bar_index,price+hw,bar_index+1,price-hw,border_color=na,bgcolor=na))
+        pending.push(0)
+        strength.push(0)
+        vz.push(nz(relativeVolume,0))
+        origins.push("|"+src+"|")
         array.push(srPrices, price)
         array.push(srTouches, 1)
         array.push(srIsSupport, support)
@@ -166,6 +199,12 @@ f_add_level(float price, bool support, int originBar) =>
         array.push(srLabels, tag)
         if array.size(srPrices) > maxLevels
             srFresh.shift()
+            widths.shift()
+            strength.shift()
+            vz.shift()
+            pending.shift()
+            origins.shift()
+            box.delete(bands.shift())
             array.shift(srPrices)
             array.shift(srTouches)
             array.shift(srIsSupport)
@@ -177,7 +216,7 @@ f_nearest_level(bool wantSupport) =>
     if array.size(srPrices) > 0
         for i = 0 to array.size(srPrices) - 1
             float candidate = array.get(srPrices, i)
-            bool roleMatches = array.get(srIsSupport, i) == wantSupport
+            bool roleMatches = pending.get(i)==0 and array.get(srIsSupport, i) == wantSupport
             bool priceSideMatches = wantSupport ? candidate <= close : candidate >= close
             if roleMatches and priceSideMatches and (na(best) or math.abs(close - candidate) < math.abs(close - best))
                 best := candidate
@@ -193,6 +232,12 @@ if srFresh.size()>0
     for j=srFresh.size()-1 to 0
         if bar_index-srFresh.get(j)>levelLookback
             srFresh.remove(j)
+            widths.remove(j)
+            strength.remove(j)
+            vz.remove(j)
+            pending.remove(j)
+            origins.remove(j)
+            box.delete(bands.remove(j))
             srPrices.remove(j)
             srTouches.remove(j)
             srIsSupport.remove(j)
@@ -205,23 +250,59 @@ if not na(ph)
     lastHigh := ph
     lastHighBar := bar_index - pivotEff
     f_add_structure(lastHighBar, ph, na(prevHigh) ? "SH" : ph > prevHigh ? "HH" : "LH", ph > nz(prevHigh, ph) ? C_BULL : C_BEAR, true)
-    f_add_level(ph, false, lastHighBar)
+    f_add_level(ph, false, lastHighBar,timeframe.period)
 if not na(pl)
     prevLow := lastLow
     prevLowBar := lastLowBar
     lastLow := pl
     lastLowBar := bar_index - pivotEff
     f_add_structure(lastLowBar, pl, na(prevLow) ? "SL" : pl > prevLow ? "HL" : "LL", pl > nz(prevLow, pl) ? C_BULL : C_BEAR, false)
-    f_add_level(pl, true, lastLowBar)
+    f_add_level(pl, true, lastLowBar,timeframe.period)
+f_seed(MtfData m,string tf) =>
+    float zl=m.newLow
+    float zh=m.newHigh
+    if barstate.isconfirmed and timeframe.in_seconds(tf)>chartSeconds
+        if not na(zl) and (na(zl[1]) or zl!=zl[1])
+            f_add_level(zl,true,bar_index,tf)
+        if not na(zh) and (na(zh[1]) or zh!=zh[1])
+            f_add_level(zh,false,bar_index,tf)
+f_seed(m1,tf1)
+f_seed(m2,tf2)
+f_seed(m3,tf3)
+f_seed(m4,tf4)
+f_seed(m5,tf5)
+if timeframe.change("1W") and chartSeconds<604800
+    if not na(weekLo)
+        f_add_level(weekLo,true,bar_index,"1W")
+    if not na(weekHi)
+        f_add_level(weekHi,false,bar_index,"1W")
 if array.size(srPrices) > 0
     for i = 0 to array.size(srPrices) - 1
         float lp = array.get(srPrices, i)
         int touches = array.get(srTouches, i)
         bool wasSupport = array.get(srIsSupport, i)
-        bool brokeNow = wasSupport ? close < lp - atr * breakoutAtr and close[1] >= lp - atr * breakoutAtr : close > lp + atr * breakoutAtr and close[1] <= lp + atr * breakoutAtr
-        if brokeNow
-            array.set(srIsSupport, i, not wasSupport)
-            array.set(srBrokenBar, i, bar_index)
+        float w=widths.get(i)
+        int side=wasSupport ? 1 : -1
+        float delta=side*(close-lp)
+        int age=bar_index-srFresh.get(i)
+        if barstate.isconfirmed
+            if pending.get(i)==0 and delta < -w-atr*breakoutAtr
+                pending.set(i,bar_index+1)
+            else if pending.get(i)>0
+                if delta>w
+                    pending.set(i,0)
+                else if high>=lp-w and low<=lp+w and delta < -w
+                    srIsSupport.set(i,not wasSupport)
+                    srBrokenBar.set(i,bar_index)
+                    pending.set(i,0)
+                    srTouches.set(i,1)
+                    srFresh.set(i,bar_index)
+                    vz.set(i,nz(relativeVolume,0))
+            if age<6 and not na(atr) and atr>0
+                strength.set(i,math.max(strength.get(i),math.min(20,delta/atr*10)))
+        string os=origins.get(i)
+        float tfWeight=str.contains(os,"|1W|") ? 25 : str.contains(os,"|1D|") ? 22 : str.contains(os,"|240|") ? 18 : str.contains(os,"|60|") ? 12 : 6
+        float rankZ=tfWeight+strength.get(i)+math.min(15,touches*5)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
         int brokenAt = array.get(srBrokenBar, i)
         bool recentlyBroken = not na(brokenAt) and bar_index - brokenAt <= 15
         line ln = array.get(srLines, i)
@@ -231,13 +312,19 @@ if array.size(srPrices) > 0
         line.set_style(ln, recentlyBroken ? line.style_dotted : touches >= 2 ? line.style_dashed : line.style_solid)
         line.set_width(ln, touches >= 3 ? 2 : 1)
         bool isSupport = array.get(srIsSupport, i)
-        color levelColor = isSupport ? C_BULL : C_BEAR
+        color levelColor = pending.get(i)>0 ? C_WARN : isSupport ? C_BULL : C_BEAR
         bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
         line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
+        box band=bands.get(i)
+        box.set_right(band,bar_index+5)
+        box.set_top(band,lp+w)
+        box.set_bottom(band,lp-w)
+        box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 79 : 91) : na)
         label tag = array.get(srLabels, i)
         bool showTag = visible and levelLabelMode != "Off"
         string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
         string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
+        levelTagText := (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
         int offsetX = 1
         if i>0 and showTag
             for j=0 to i-1
