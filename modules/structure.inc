@@ -244,14 +244,14 @@ if srFresh.size()>0
             srBrokenBar.remove(j)
             line.delete(srLines.remove(j))
             label.delete(srLabels.remove(j))
-if not na(ph)
+if not na(ph) and barstate.isconfirmed
     prevHigh := lastHigh
     prevHighBar := lastHighBar
     lastHigh := ph
     lastHighBar := bar_index - pivotEff
     f_add_structure(lastHighBar, ph, na(prevHigh) ? "SH" : ph > prevHigh ? "HH" : "LH", ph > nz(prevHigh, ph) ? C_BULL : C_BEAR, true)
     f_add_level(ph, false, lastHighBar,timeframe.period)
-if not na(pl)
+if not na(pl) and barstate.isconfirmed
     prevLow := lastLow
     prevLowBar := lastLowBar
     lastLow := pl

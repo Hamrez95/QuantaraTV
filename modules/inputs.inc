@@ -39,8 +39,8 @@ string G20 = "20 · Alerts"
 string G21 = "21 · Performance / Request Budget"
 string G22 = "22 · Debug"
 string preset = input.string("Balanced", "Preset", options = ["Crypto", "Forex", "Scalping", "Intraday", "Swing", "Aggressive", "Balanced", "Conservative", "Custom"], group = G01, tooltip = "Presets are effective internal configurations. Choose Custom to use every detailed threshold.")
-string displayMode = input.string("Compact", "Display Mode", options = ["Mobile","Education","Review","Management","Full", "Compact", "Minimal", "Radar Focus", "Signal Focus", "Analysis Only"], group = G01)
-string panelPos = input.string("Top Right", "Panel Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = G01)
+string displayMode = input.string("Mobile", "Display Mode", options = ["Mobile","Education","Review","Management","Full", "Compact", "Minimal", "Radar Focus", "Signal Focus", "Analysis Only"], group = G01)
+string panelPos = input.string("Bottom Left", "Panel Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = G01)
 bool beginnerMode = input.bool(true, "Simple View", group = G01, tooltip = "Recommended for first use. Shows the decision, score, risk, and one concise context row while keeping advanced modules available in Settings.")
 bool showGuide = input.bool(true, "Show Panel Help Icon", group = G01, tooltip = "Shows an information symbol in the panel header. Hover over it and other panel fields for short explanations.")
 bool showTooltips = input.bool(true, "Enable Hover Help", group = G01, tooltip = "Enables English tooltips when you hover over supported panel cells and Settings information icons.")
@@ -70,7 +70,7 @@ int maxStructureLabels = input.int(10, "Maximum Recent Labels", 4, 60, group = G
 float breakoutAtr = input.float(0.12, "Breakout Confirmation · ATR", 0, 1, 0.01, group = G05)
 int structureExpiry = input.int(120, "Setup Expiry Bars", 10, 500, group = G05)
 bool showLevels = input.bool(true, "Show Levels", group = G06, tooltip = "Teal = support; coral = resistance. Dashed = tested more than once; dotted and faded = broken.")
-string levelLabelMode = input.string("Detailed", "Level Labels", options = ["Off", "Compact", "Detailed"], group = G06, tooltip = "Writes a small tag beside each active level. S = support, R = resistance, and × is the clustered pivot-touch count. Detailed also says Fresh, Tested, or Broken.")
+string levelLabelMode = input.string("Compact", "Level Labels", options = ["Off", "Compact", "Detailed"], group = G06, tooltip = "Writes a small tag beside each active level. S = support, R = resistance, and × is the clustered pivot-touch count. Detailed also says Fresh, Tested, or Broken.")
 int maxLevels = input.int(9, "Maximum Visible Levels", 2, 16, group = G06)
 float clusterAtr = input.float(0.35, "Clustering Distance · ATR", 0.05, 2, 0.05, group = G06)
 int levelLookback = input.int(300, "Level Lookback", 50, 1000, group = G06)
