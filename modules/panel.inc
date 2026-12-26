@@ -2,9 +2,9 @@ var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL,
 bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
 var table radarPanel = independent ? table.new(f_pos(radarPos),4,16,bgcolor=C_PANEL) : panel
 var table ctxPanel = independent ? table.new(f_pos(contextPos),4,12,bgcolor=C_PANEL) : panel
-f_radarPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(radarPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
-f_ctxPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(ctxPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
-f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_radarPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(radarPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_ctxPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(ctxPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
 f_show_context(int startRow) =>
     int row=startRow
     int signalRows = row
@@ -121,7 +121,7 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,"QV 1.0",C_CRYPTO), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,0,"QV 1.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
     f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
     f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
     if mobile
