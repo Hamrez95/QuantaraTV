@@ -121,7 +121,7 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,"QV 1.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,0,"QV 1.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
     f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
     f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
     if mobile

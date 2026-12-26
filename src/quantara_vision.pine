@@ -595,18 +595,19 @@ if array.size(srPrices) > 0
             label tag = array.get(srLabels, i)
             bool showTag = visible and levelLabelMode != "Off"
             string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
-            string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
-            levelTagText := (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
+            string levelTagText = (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
             int offsetX = 1
             if i>0 and showTag
                 for j=0 to i-1
                     if math.abs(srPrices.get(j)-lp)<atr*0.4
                         offsetX += 14
-            label.set_x(tag, bar_index + offsetX + 3)
+            label.set_style(tag,label.style_label_right)
+            label.set_size(tag,size.small)
+            label.set_x(tag,math.max(0,math.max(bar_index-52,math.min(bar_index-15,box.get_left(band)))-offsetX))
             label.set_y(tag, lp)
             label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
-            label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
-            label.set_textcolor(tag, color.new(levelColor, showTag ? (recentlyBroken ? 45 : 0) : 100))
+            label.set_color(tag, color.new(C_PANEL, showTag ? 1 : 100))
+            label.set_textcolor(tag, color.new(levelColor, showTag ? 0 : 100))
 bool bullStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh > prevHigh and lastLow > prevLow
 bool bearStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh < prevHigh and lastLow < prevLow
 bool bosUp = not na(lastHigh) and close > lastHigh + atr * breakoutAtr and close[1] <= lastHigh + atr * breakoutAtr
@@ -1191,9 +1192,9 @@ bool economicsGate = assessmentDirection > 0 ? longEconomicsPass : assessmentDir
 bool safetyGate = guardrailReason == ""
 int readinessCount = (contextGate ? 1 : 0) + (locationGate ? 1 : 0) + (triggerGate ? 1 : 0) + (economicsGate ? 1 : 0) + (safetyGate ? 1 : 0)
 string readinessText = "C" + (contextGate ? "✓" : "·") + " L" + (locationGate ? "✓" : "·") + " T" + (triggerGate ? "✓" : "·") + " E" + (economicsGate ? "✓" : "·") + " S" + (safetyGate ? "✓" : "!")
-string qualityText = clash ? "NO TRADE" : not candidate ? (assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
+string qualityText = clash ? "NO TRADE" : not candidate ? (not contextGate or readinessCount<2 ? "WAIT" : assessmentDirection>0 ? "LONG WATCH" : assessmentDirection<0 ? "SHORT WATCH" : "WAIT") : rawScore>=90 and readinessCount==5 ? "QUALITY A+" : rawScore>=80 and readinessCount==5 ? "QUALITY A" : readinessCount==5 ? "QUALITY B" : "QUALITY C"
 
-waitingFor := clash ? "NO TRADE / CONFLICT" : candidate ? "Ready" : assessmentDirection==0 ? "WAIT" : not locationGate ? (assessmentDirection>0 ? "WATCH LONG ZONE" : "WATCH SHORT ZONE") : not triggerGate ? (assessmentDirection>0 ? "ARMED LONG" : "ARMED SHORT") : not economicsGate ? "WAIT / NET R" : "WAIT CONFIRMATION"
+waitingFor := clash ? "NO TRADE / CONFLICT" : candidate ? "Ready" : assessmentDirection==0 or not contextGate or readinessCount<2 ? "WAIT FOR CONTEXT" : not locationGate ? (assessmentDirection>0 ? "WATCH LONG ZONE" : "WATCH SHORT ZONE") : not triggerGate ? (assessmentDirection>0 ? "ARMED LONG" : "ARMED SHORT") : not economicsGate ? "WAIT / NET R" : "WAIT CONFIRMATION"
 
 var int targets=0
 var string signalState = "None"
@@ -1684,7 +1685,7 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,"QV 1.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,0,"QV 1.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
     f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
     f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
     if mobile

@@ -324,18 +324,19 @@ if array.size(srPrices) > 0
             label tag = array.get(srLabels, i)
             bool showTag = visible and levelLabelMode != "Off"
             string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
-            string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
-            levelTagText := (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
+            string levelTagText = (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
             int offsetX = 1
             if i>0 and showTag
                 for j=0 to i-1
                     if math.abs(srPrices.get(j)-lp)<atr*0.4
                         offsetX += 14
-            label.set_x(tag, bar_index + offsetX + 3)
+            label.set_style(tag,label.style_label_right)
+            label.set_size(tag,size.small)
+            label.set_x(tag,math.max(0,math.max(bar_index-52,math.min(bar_index-15,box.get_left(band)))-offsetX))
             label.set_y(tag, lp)
             label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
-            label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
-            label.set_textcolor(tag, color.new(levelColor, showTag ? (recentlyBroken ? 45 : 0) : 100))
+            label.set_color(tag, color.new(C_PANEL, showTag ? 1 : 100))
+            label.set_textcolor(tag, color.new(levelColor, showTag ? 0 : 100))
 bool bullStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh > prevHigh and lastLow > prevLow
 bool bearStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh < prevHigh and lastLow < prevLow
 bool bosUp = not na(lastHigh) and close > lastHigh + atr * breakoutAtr and close[1] <= lastHigh + atr * breakoutAtr
