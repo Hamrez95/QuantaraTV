@@ -142,7 +142,7 @@ MtfData m2 = na(rawM2) ? MtfData.new() : rawM2
 MtfData m3 = na(rawM3) ? MtfData.new() : rawM3
 MtfData m4 = na(rawM4) ? MtfData.new() : rawM4
 MtfData m5 = na(rawM5) ? MtfData.new() : rawM5
-[weekLo,weekHi] = request.security(syminfo.tickerid,"1W",[ta.pivotlow(2,2)[1],ta.pivothigh(2,2)[1]],lookahead=barmerge.lookahead_on)
+[weekLo,weekHi] = request.security(syminfo.tickerid,"1W",[ta.pivotlow(2,2)[1],ta.pivothigh(2,2)[1]],calc_bars_count=100,lookahead=barmerge.lookahead_on)
 var array<box> bands = array.new<box>()
 var array<float> widths = array.new_float()
 var array<int> pending = array.new_int()
@@ -300,41 +300,42 @@ if array.size(srPrices) > 0
                     vz.set(i,nz(relativeVolume,0))
             if age<6 and not na(atr) and atr>0
                 strength.set(i,math.max(strength.get(i),math.min(20,delta/atr*10)))
-        string os=origins.get(i)
-        float tfWeight=str.contains(os,"|1W|") ? 25 : str.contains(os,"|1D|") ? 22 : str.contains(os,"|240|") ? 18 : str.contains(os,"|60|") ? 12 : 6
-        float rankZ=tfWeight+strength.get(i)+math.min(15,touches*5)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
-        int brokenAt = array.get(srBrokenBar, i)
-        bool recentlyBroken = not na(brokenAt) and bar_index - brokenAt <= 15
-        line ln = array.get(srLines, i)
-        line.set_y1(ln, lp)
-        line.set_y2(ln, lp)
-        line.set_x2(ln, bar_index + 1)
-        line.set_style(ln, recentlyBroken ? line.style_dotted : touches >= 2 ? line.style_dashed : line.style_solid)
-        line.set_width(ln, touches >= 3 ? 2 : 1)
-        bool isSupport = array.get(srIsSupport, i)
-        color levelColor = pending.get(i)>0 ? C_WARN : isSupport ? C_BULL : C_BEAR
-        bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
-        line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
-        box band=bands.get(i)
-        box.set_right(band,bar_index+5)
-        box.set_top(band,lp+w)
-        box.set_bottom(band,lp-w)
-        box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 79 : 91) : na)
-        label tag = array.get(srLabels, i)
-        bool showTag = visible and levelLabelMode != "Off"
-        string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
-        string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
-        levelTagText := (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
-        int offsetX = 1
-        if i>0 and showTag
-            for j=0 to i-1
-                if math.abs(srPrices.get(j)-lp)<atr*0.4
-                    offsetX += 14
-        label.set_x(tag, bar_index + offsetX)
-        label.set_y(tag, lp)
-        label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
-        label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
-        label.set_textcolor(tag, color.new(levelColor, showTag ? (recentlyBroken ? 45 : 0) : 100))
+        if barstate.islast
+            string os=origins.get(i)
+            float tfWeight=str.contains(os,"|1W|") ? 25 : str.contains(os,"|1D|") ? 22 : str.contains(os,"|240|") ? 18 : str.contains(os,"|60|") ? 12 : 6
+            float rankZ=tfWeight+strength.get(i)+math.min(15,touches*5)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
+            int brokenAt = array.get(srBrokenBar, i)
+            bool recentlyBroken = not na(brokenAt) and bar_index - brokenAt <= 15
+            line ln = array.get(srLines, i)
+            line.set_y1(ln, lp)
+            line.set_y2(ln, lp)
+            line.set_x2(ln, bar_index + 1)
+            line.set_style(ln, recentlyBroken ? line.style_dotted : touches >= 2 ? line.style_dashed : line.style_solid)
+            line.set_width(ln, touches >= 3 ? 2 : 1)
+            bool isSupport = array.get(srIsSupport, i)
+            color levelColor = pending.get(i)>0 ? C_WARN : isSupport ? C_BULL : C_BEAR
+            bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
+            line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
+            box band=bands.get(i)
+            box.set_right(band,bar_index+5)
+            box.set_top(band,lp+w)
+            box.set_bottom(band,lp-w)
+            box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 79 : 91) : na)
+            label tag = array.get(srLabels, i)
+            bool showTag = visible and levelLabelMode != "Off"
+            string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
+            string levelTagText = levelLabelMode == "Detailed" ? (isSupport ? "SUPPORT" : "RESISTANCE") + " · " + levelState + " · " + str.tostring(touches) + "×" : (isSupport ? "S " : "R ") + str.tostring(touches) + "×"
+            levelTagText := (pending.get(i)>0 ? "RETEST" : isSupport ? "S" : "R")+" "+str.tostring(rankZ,"#")+"/100"+(levelLabelMode=="Detailed" ? " "+os+" "+levelState : "")
+            int offsetX = 1
+            if i>0 and showTag
+                for j=0 to i-1
+                    if math.abs(srPrices.get(j)-lp)<atr*0.4
+                        offsetX += 14
+            label.set_x(tag, bar_index + offsetX)
+            label.set_y(tag, lp)
+            label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
+            label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
+            label.set_textcolor(tag, color.new(levelColor, showTag ? (recentlyBroken ? 45 : 0) : 100))
 bool bullStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh > prevHigh and lastLow > prevLow
 bool bearStructure = not na(lastHigh) and not na(prevHigh) and not na(lastLow) and not na(prevLow) and lastHigh < prevHigh and lastLow < prevLow
 bool bosUp = not na(lastHigh) and close > lastHigh + atr * breakoutAtr and close[1] <= lastHigh + atr * breakoutAtr

@@ -12,6 +12,7 @@ const data=tf=>{
 }
 const id='BINANCE:BTCUSDT',provider={getMarketData:async(sym,tf)=>sym===id?data(tf):[],getSymbolInfo:async()=>({tickerid:id,ticker:'BTCUSDT',type:'crypto',basecurrency:'BTC',currency:'USDT',timezone:'UTC',mincontract:0.00001,pointvalue:1,mintick:0.01,pricescale:100,session:'24x7'})}
 let src=fs.readFileSync(process.argv[2],'utf8').replace('"Balanced", "Resource','"Chart Focus", "Resource').replace('true, "Enable Configured','false, "Enable Configured').replace('true,"Require MTF alignment"','false,"Require MTF alignment"')
+src=src.replace(', calc_bars_count=750','')
 src+='\nplot(planEndedNow ? modelR : na,"resultR")\nplot(planEndedNow ? modelPnl : na,"usd")\nplot(newCandidate?1:0,"entryFlag")\nplot(longSetupReady or shortSetupReady?1:0,"setups")\nplot(mtfAvailable,"mtfN")\nplot(planEndedNow ? (tp1Hit?1:0) : na,"hit1")\nplot(planEndedNow ? (tp2Hit?1:0) : na,"hit2")\nplot(planEndedNow ? (tp3Hit?1:0) : na,"hit3")\n'
 new PineTS(provider,id,'60',8760).run(src).then(r=>{
  let v=(k,i)=>r.plots[k].data[i].value,rows=[]
@@ -19,4 +20,5 @@ new PineTS(provider,id,'60',8760).run(src).then(r=>{
  console.log(rows.length,v('mtfN',8759),r.plots.setups.data.filter(x=>x.value).length,r.plots.entryFlag.data.filter(x=>x.value).length)
  fs.writeFileSync(process.argv[3],JSON.stringify(rows))
 }).catch(e=>console.log(e.stack.slice(0,1200)))
+
 
