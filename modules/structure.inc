@@ -99,7 +99,7 @@ bool showRadarEff = not presentation and not mobile and displayMode!="Management
 int radarLimit = resourceProfile == "Radar Focus" ? 10 : 6
 bool fullMacro = resourceProfile == "Macro Focus"
 bool balancedContext = resourceProfile == "Balanced"
-string panelSizeEff = mobile ? size.small : panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
+string panelSizeEff = panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
 float chartSeconds = timeframe.in_seconds()
 bool trendTfEnabled = chartSeconds == timeframe.in_seconds("5") ? trendOn5m : chartSeconds == timeframe.in_seconds("15") ? trendOn15m : chartSeconds == timeframe.in_seconds("60") ? trendOn1h : chartSeconds == timeframe.in_seconds("240") ? trendOn4h : chartSeconds == timeframe.in_seconds("1D") ? trendOn1d : trendOnOther
 bool showTrendlinesEff = showTrendlines and trendTfEnabled and displayMode != "Radar Focus"
@@ -314,13 +314,13 @@ if array.size(srPrices) > 0
             line.set_width(ln, touches >= 3 ? 2 : 1)
             bool isSupport = array.get(srIsSupport, i)
             color levelColor = pending.get(i)>0 ? C_WARN : isSupport ? C_BULL : C_BEAR
-            bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
+            bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 6 : 8))
             line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
             box band=bands.get(i)
             box.set_right(band,bar_index+5)
             box.set_top(band,lp+w)
             box.set_bottom(band,lp-w)
-            box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 79 : 91) : na)
+            box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 72 : 86) : na)
             label tag = array.get(srLabels, i)
             bool showTag = visible and levelLabelMode != "Off"
             string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
@@ -331,7 +331,7 @@ if array.size(srPrices) > 0
                 for j=0 to i-1
                     if math.abs(srPrices.get(j)-lp)<atr*0.4
                         offsetX += 14
-            label.set_x(tag, bar_index + offsetX)
+            label.set_x(tag, bar_index + offsetX + 3)
             label.set_y(tag, lp)
             label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
             label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))

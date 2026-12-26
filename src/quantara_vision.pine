@@ -43,7 +43,7 @@ string G21 = "21 · Performance / Request Budget"
 string G22 = "22 · Debug"
 string preset = input.string("Balanced", "Preset", options = ["Crypto", "Forex", "Scalping", "Intraday", "Swing", "Aggressive", "Balanced", "Conservative", "Custom"], group = G01, tooltip = "Presets are effective internal configurations. Choose Custom to use every detailed threshold.")
 string displayMode = input.string("Mobile", "Display Mode", options = ["Mobile","Education","Review","Management","Full", "Compact", "Minimal", "Radar Focus", "Signal Focus", "Analysis Only"], group = G01)
-string panelPos = input.string("Bottom Left", "Panel Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = G01)
+string panelPos = input.string("Bottom Right", "Panel Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = G01)
 bool beginnerMode = input.bool(true, "Simple View", group = G01, tooltip = "Recommended for first use. Shows the decision, score, risk, and one concise context row while keeping advanced modules available in Settings.")
 bool showGuide = input.bool(true, "Show Panel Help Icon", group = G01, tooltip = "Shows an information symbol in the panel header. Hover over it and other panel fields for short explanations.")
 bool showTooltips = input.bool(true, "Enable Hover Help", group = G01, tooltip = "Enables English tooltips when you hover over supported panel cells and Settings information icons.")
@@ -211,7 +211,7 @@ string r9 = input.symbol("OANDA:EURUSD", "9", group = G18, inline = "r5")
 string r10 = input.symbol("OANDA:GBPUSD", "10", group = G18, inline = "r5")
 bool colorBars = input.bool(false, "Subtle Regime Bar Colors", group = G19)
 bool showRiskPlan = input.bool(true, "Show Active Entry / Stop / Targets", group = G19, tooltip = "Shows only the active plan. Lines are removed when the plan ends, expires, or is invalidated.")
-bool showArchivedPlans = input.bool(true, "Show Faded Archived Plans", group = G19, tooltip = "Keeps a few completed Quantara model plans on the chart for review. They are faded, bounded, and are not broker-confirmed fills.")
+bool showArchivedPlans = input.bool(false, "Show Faded Archived Plans", group = G19, tooltip = "Keeps a few completed Quantara model plans on the chart for review. They are faded, bounded, and are not broker-confirmed fills.")
 int archivedPlanLimit = input.int(2, "Maximum Archived Plans", 0, 5, group = G19, tooltip = "Each archived plan uses five faded lines and one label. Keep this small to preserve chart readability and drawing budget.")
 bool showRiskZones = input.bool(true, "Fill Risk / Reward Zones", group = G19, tooltip = "Restores the original position-plan view: coral risk area plus teal reward area between Entry, Stop, and TP3.")
 bool showSessionBg = input.bool(false, "Session Background Master Switch", group = G19, tooltip = "Vertical background bands represent sessions, not signals. This switch and a session-specific switch must both be on.")
@@ -264,7 +264,7 @@ string radarPos = input.string("Bottom Right","Radar panel",options=["Top Right"
 string contextPos = input.string("Bottom Left","Market context panel",options=["Top Right","Top Left","Bottom Right","Bottom Left"],group=GX)
 bool splitPanels = input.bool(false,"Separate tables · use unique corners",group=GX)
 bool presentation = input.bool(false,"Screenshot · hide auxiliary panels",group=GX)
-bool watchMarkers = input.bool(true,"Show first watch in a sequence",group=GX)
+bool watchMarkers = input.bool(false,"Show first watch in a sequence",group=GX)
 
 bool groupPeers = input.bool(false,"Suppress correlated scan duplicates · 24 returns",group=GX)
 float corrLimit = input.float(0.85,"Absolute correlation limit",0.5,1,0.05,group=GX)
@@ -370,7 +370,7 @@ bool showRadarEff = not presentation and not mobile and displayMode!="Management
 int radarLimit = resourceProfile == "Radar Focus" ? 10 : 6
 bool fullMacro = resourceProfile == "Macro Focus"
 bool balancedContext = resourceProfile == "Balanced"
-string panelSizeEff = mobile ? size.small : panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
+string panelSizeEff = panelTextSize == "Large" ? size.large : panelTextSize == "Small" ? size.small : size.normal
 float chartSeconds = timeframe.in_seconds()
 bool trendTfEnabled = chartSeconds == timeframe.in_seconds("5") ? trendOn5m : chartSeconds == timeframe.in_seconds("15") ? trendOn15m : chartSeconds == timeframe.in_seconds("60") ? trendOn1h : chartSeconds == timeframe.in_seconds("240") ? trendOn4h : chartSeconds == timeframe.in_seconds("1D") ? trendOn1d : trendOnOther
 bool showTrendlinesEff = showTrendlines and trendTfEnabled and displayMode != "Radar Focus"
@@ -585,13 +585,13 @@ if array.size(srPrices) > 0
             line.set_width(ln, touches >= 3 ? 2 : 1)
             bool isSupport = array.get(srIsSupport, i)
             color levelColor = pending.get(i)>0 ? C_WARN : isSupport ? C_BULL : C_BEAR
-            bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 3 : 8))
+            bool visible = showLevels and displayMode!="Radar Focus" and (learn or math.abs(close-lp)<atr*(mobile ? 6 : 8))
             line.set_color(ln, color.new(levelColor, not visible ? 100 : recentlyBroken ? 65 : touches >= 2 ? 45 : 25))
             box band=bands.get(i)
             box.set_right(band,bar_index+5)
             box.set_top(band,lp+w)
             box.set_bottom(band,lp-w)
-            box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 79 : 91) : na)
+            box.set_bgcolor(band,visible ? color.new(levelColor,rankZ>=60 ? 72 : 86) : na)
             label tag = array.get(srLabels, i)
             bool showTag = visible and levelLabelMode != "Off"
             string levelState = recentlyBroken ? "Broken" : touches >= 2 ? "Tested" : "Fresh"
@@ -602,7 +602,7 @@ if array.size(srPrices) > 0
                 for j=0 to i-1
                     if math.abs(srPrices.get(j)-lp)<atr*0.4
                         offsetX += 14
-            label.set_x(tag, bar_index + offsetX)
+            label.set_x(tag, bar_index + offsetX + 3)
             label.set_y(tag, lp)
             label.set_text(tag, showTag ? levelTagText+" · "+f_fmt(lp) : "")
             label.set_color(tag, color.new(C_PANEL, showTag ? 15 : 100))
@@ -1561,13 +1561,13 @@ if showRadarEff
 if barstate.islastconfirmedhistory
     radarReadyForChanges := true
 
-var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 4), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
+var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 0), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
 bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
 var table radarPanel = independent ? table.new(f_pos(radarPos),4,16,bgcolor=C_PANEL) : panel
 var table ctxPanel = independent ? table.new(f_pos(contextPos),4,12,bgcolor=C_PANEL) : panel
-f_radarPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(radarPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
-f_ctxPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(ctxPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
-f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_radarPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(radarPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_ctxPanel(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(ctxPanel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
+f_cell(int c, int r, string txt, color txtColor = #E6EDF3, color bg = #111821, string align = text.align_left, string tip = "") => table.cell(panel, c, r, txt, text_color = txtColor==#E6EDF3 ? C_TEXT : txtColor, bgcolor = mobile ? (r==0 ? (light ? #E4EFFA : #20364C) : r%2==0 ? C_PANEL : (light ? #F2F6FB : #182535)) : bg==#111821 ? C_PANEL : bg, text_size = panelSizeEff, text_halign = align, tooltip = showTooltips ? tip : "")
 f_show_context(int startRow) =>
     int row=startRow
     int signalRows = row
@@ -1684,17 +1684,17 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,"QV 1.0",C_CRYPTO), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : earlyWatch ? "ARMED" : "WATCH",activeState ? f_dir_color(signalDirection) : C_WARN)
-    f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore)))
-    f_cell(0,2,activeState ? "Next" : "Wait",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
+    f_cell(0,0,"QV 1.0",C_CRYPTO), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "WAIT",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
+    f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
     if mobile
         f_cell(0,3,"Market",C_MUTED), f_cell(1,3,regime)
-        f_cell(0,4,"Risk",C_WARN), f_cell(1,4,late ? "Late" : guardrailReason!="" ? guardrailReason : readinessText)
+        f_cell(0,4,late or guardrailReason!="" ? "Risk" : "Checks",C_WARN), f_cell(1,4,late ? "Late" : guardrailReason!="" ? guardrailReason : str.tostring(readinessCount)+" / 5 · MTF "+str.tostring(mtfAvailable))
         f_cell(0,5,"Support",C_BULL), f_cell(1,5,na(nearestSupport) ? "—" : f_fmt(f_edge(nearestSupport,-1))+" – "+f_fmt(f_edge(nearestSupport,1)))
         f_cell(0,6,"Resistance",C_BEAR), f_cell(1,6,na(nearestResistance) ? "—" : f_fmt(f_edge(nearestResistance,-1))+" – "+f_fmt(f_edge(nearestResistance,1)))
         if activeState
             f_cell(0,7,"Confirmed",C_INFO), f_cell(1,7,setupName)
-            f_cell(0,8,"Entry / limit"), f_cell(1,8,f_fmt(entry)+" / "+f_fmt(lastEntry))
+            f_cell(0,8,"Entry / last valid"), f_cell(1,8,f_fmt(entry)+" / "+f_fmt(lastEntry))
             f_cell(0,9,"Net R · qty"), f_cell(1,9,str.tostring(weightedRR,"#.##")+" · "+str.tostring(initialUnits,"#.########"))
             f_cell(0,10,"Targets",C_BULL), f_cell(1,10,f_fmt(tp1)+(targets>=2 ? " / "+f_fmt(tp2) : "")+(targets>=3 ? " / "+f_fmt(tp3) : ""))
     true
