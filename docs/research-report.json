@@ -13,7 +13,9 @@
       "expectancy": -0.3004,
       "drawdown_r": 291.08,
       "ambiguous": 3,
-      "brier": 0.2428
+      "brier": 0.2428,
+      "calibrated_n": 947,
+      "calibrated_brier": 0.2426
     },
     {
       "fold": 2,
@@ -23,7 +25,9 @@
       "expectancy": -0.5833,
       "drawdown_r": 549.319,
       "ambiguous": 2,
-      "brier": 0.228
+      "brier": 0.228,
+      "calibrated_n": 935,
+      "calibrated_brier": 0.228
     },
     {
       "fold": 3,
@@ -33,7 +37,9 @@
       "expectancy": -0.3828,
       "drawdown_r": 385.734,
       "ambiguous": 4,
-      "brier": 0.2285
+      "brier": 0.2285,
+      "calibrated_n": 963,
+      "calibrated_brier": 0.2285
     }
   ]
 }
