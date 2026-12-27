@@ -136,28 +136,9 @@ f_mobile() =>
             f_cell(0,10,"Targets",C_BULL), f_cell(1,10,f_fmt(tp1)+(targets>=2 ? " / "+f_fmt(tp2) : "")+(targets>=3 ? " / "+f_fmt(tp3) : ""))
     true
 if barstate.islast
-    table.clear(panel, 0, 0, 3, 44)
-    int row = 0
+    table.clear(panel,0,0,3,44)
     if independent
         table.clear(radarPanel,0,0,3,15)
         table.clear(ctxPanel,0,0,3,11)
-    if mobile or displayMode=="Minimal"
+    if showSignalPanel
         f_mobile()
-    else if showSignalPanel
-        color stateColor = signalState == "Closed Stop" or signalState == "Ambiguous Bar" ? C_BEAR : signalState == "Closed TP3" ? C_BULL : not activeState ? C_MUTED : signalDirection > 0 ? C_BULL : signalDirection < 0 ? C_BEAR : signalState == "High Risk" or eventBlackout ? C_WARN : C_NEUTRAL
-        string panelQuality = activeState ? activeQuality : qualityText
-        string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
-        string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v1.0.1" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
-        f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
-        f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
-        if not activeState and displayMode != "Minimal"
-            f_cell(0, row, "NEXT ACTION", C_INFO, C_PANEL, text.align_left, "Decision ladder: Context → Location → Trigger → Economics. This states the first missing gate or a hard safety block."), f_cell(1, row, guardrailReason != "" ? guardrailReason : waitingFor, guardrailReason != "" ? C_WARN : waitingFor == "Ready" ? C_BULL : C_WARN), f_cell(2, row, "LOCATION", C_MUTED, C_PANEL, text.align_left, "Nearest clustered support/resistance or confirmed selected higher-timeframe channel edge."), f_cell(3, row, nearSupport ? "SUPPORT" : nearResistance ? "RESISTANCE" : nearChannelSupport ? decisionChannelName + " CH SUP" : nearChannelResistance ? decisionChannelName + " CH RES" : "NONE", C_TEXT), row += 1
-        if displayMode != "Minimal"
-            f_cell(0, row, activeState ? "LIVE CHECK" : "READINESS", C_INFO, C_PANEL, text.align_left, "C = Context, L = Location, T = Trigger, E = Economics, S = Safety. A check mark means that independent gate is currently passing; ! means a guardrail is blocking new plans."), f_cell(1, row, readinessText, readinessCount == 5 ? C_BULL : C_WARN), f_cell(2, row, "GATES", C_MUTED, C_PANEL, text.align_left, "Five independent gates must pass for Quality A or B. A live active plan keeps its captured quality while this row shows current conditions."), f_cell(3, row, str.tostring(readinessCount) + "/5", readinessCount == 5 ? C_BULL : C_WARN), row += 1
-        if enableMtf
-            f_cell(0, row, "MTF", C_MUTED, C_PANEL, text.align_left, "Confirmed multi-timeframe trend states. ▲ bullish, ▼ bearish, ◆ range/conflicted, … unavailable because the selected timeframe is lower than the chart. HTF values use closed bars."), f_cell(1, row, f_tf_name(tf1) + " " + f_tf_mark(mtf1), f_tf_color(mtf1)), f_cell(2, row, f_tf_name(tf2) + " " + f_tf_mark(mtf2) + "  " + f_tf_name(tf3) + " " + f_tf_mark(mtf3), f_dir_color(mtfSum)), f_cell(3, row, f_tf_name(tf4) + " " + f_tf_mark(mtf4)+"  "+f_tf_name(tf5)+" "+f_tf_mark(mtf5), f_tf_color(mtf4)), row += 1
-        row := f_show_trade(row,stateColor)
-        row := f_show_learn(row)
-        row := f_show_context(row)
-    f_show_scan(row)

@@ -1636,9 +1636,17 @@ float manualAvg = manualTotal>0 ? (manualQty*manualEntry+manualAddQty*manualAddP
 float manualBE = manualTotal>0 ? manualAvg+manualDir*manualCosts/manualTotal : na
 float manualLoss = math.max(0,manualDir*(manualAvg-manualStop)*manualTotal+manualCosts)
 string manualReason = manualQty<=0 or manualEntry<=0 or manualAddQty<=0 or manualAddPrice<=0 or manualStop<=0 or manualRisk<=0 or manualNotional<=0 ? "Missing inputs" : manualDir*(close-manualStop)<=0 or manualDir*(manualStop-manualBE)<0 ? "Stop unprotected" : manualLoss>manualRisk ? "Risk limit" : manualTotal*close>manualNotional ? "Notional limit" : "Preview only"
-var table manualPanel = table.new(position.bottom_left,2,4)
+float candidateLevel = manualDir>0 ? nearestSupport : nearestResistance
+float candidateLow = na(candidateLevel) ? na : f_edge(candidateLevel,-1)
+float candidateHigh = na(candidateLevel) ? na : f_edge(candidateLevel,1)
+float candidateStop = manualDir>0 ? candidateLow-atr*0.25 : candidateHigh+atr*0.25
+float candidatePrice = manualDir>0 ? candidateHigh : candidateLow
+float candidateAvg = manualQty+manualAddQty>0 ? (manualQty*manualEntry+manualAddQty*candidatePrice)/(manualQty+manualAddQty) : na
+float candidateBE = manualQty+manualAddQty>0 ? candidateAvg+manualDir*manualCosts/(manualQty+manualAddQty) : na
+bool candidateProtected = not na(candidateBE) and manualQty>0 and manualEntry>0 and manualAddQty>0 and manualRisk>0 and manualNotional>0 and manualDir*(candidateStop-candidateBE)>=0 and manualDir*(close-candidateStop)>0 and math.max(0,manualDir*(candidateAvg-candidateStop)*(manualQty+manualAddQty)+manualCosts)<=manualRisk and (manualQty+manualAddQty)*close<=manualNotional
+var table manualPanel = table.new(position.bottom_left,2,6)
 if barstate.islast
-    table.clear(manualPanel,0,0,1,3)
+    table.clear(manualPanel,0,0,1,5)
     if manualEnabled
         table.cell(manualPanel,0,0,"Manual preview",text_color=color.white,bgcolor=color.new(color.black,15))
         table.cell(manualPanel,1,0,manualReason,text_color=color.orange,bgcolor=color.new(color.black,15))
@@ -1648,6 +1656,10 @@ if barstate.islast
         table.cell(manualPanel,1,2,str.tostring(manualBE,format.mintick),text_color=color.white,bgcolor=color.black)
         table.cell(manualPanel,0,3,"Stop loss est.",text_color=color.white,bgcolor=color.black)
         table.cell(manualPanel,1,3,str.tostring(manualLoss,"#.##"),text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,0,4,"Retest zone",text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,1,4,na(candidateLevel) ? "Unavailable" : f_fmt(candidateLow)+" – "+f_fmt(candidateHigh),text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,0,5,"Add scenario",text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,1,5,candidateProtected ? "Watch · confirm retest" : "Blocked",text_color=color.orange,bgcolor=color.black)
 
 var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 0), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
 bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
@@ -1787,31 +1799,12 @@ f_mobile() =>
             f_cell(0,10,"Targets",C_BULL), f_cell(1,10,f_fmt(tp1)+(targets>=2 ? " / "+f_fmt(tp2) : "")+(targets>=3 ? " / "+f_fmt(tp3) : ""))
     true
 if barstate.islast
-    table.clear(panel, 0, 0, 3, 44)
-    int row = 0
+    table.clear(panel,0,0,3,44)
     if independent
         table.clear(radarPanel,0,0,3,15)
         table.clear(ctxPanel,0,0,3,11)
-    if mobile or displayMode=="Minimal"
+    if showSignalPanel
         f_mobile()
-    else if showSignalPanel
-        color stateColor = signalState == "Closed Stop" or signalState == "Ambiguous Bar" ? C_BEAR : signalState == "Closed TP3" ? C_BULL : not activeState ? C_MUTED : signalDirection > 0 ? C_BULL : signalDirection < 0 ? C_BEAR : signalState == "High Risk" or eventBlackout ? C_WARN : C_NEUTRAL
-        string panelQuality = activeState ? activeQuality : qualityText
-        string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
-        string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v1.0.1" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
-        f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
-        f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
-        if not activeState and displayMode != "Minimal"
-            f_cell(0, row, "NEXT ACTION", C_INFO, C_PANEL, text.align_left, "Decision ladder: Context → Location → Trigger → Economics. This states the first missing gate or a hard safety block."), f_cell(1, row, guardrailReason != "" ? guardrailReason : waitingFor, guardrailReason != "" ? C_WARN : waitingFor == "Ready" ? C_BULL : C_WARN), f_cell(2, row, "LOCATION", C_MUTED, C_PANEL, text.align_left, "Nearest clustered support/resistance or confirmed selected higher-timeframe channel edge."), f_cell(3, row, nearSupport ? "SUPPORT" : nearResistance ? "RESISTANCE" : nearChannelSupport ? decisionChannelName + " CH SUP" : nearChannelResistance ? decisionChannelName + " CH RES" : "NONE", C_TEXT), row += 1
-        if displayMode != "Minimal"
-            f_cell(0, row, activeState ? "LIVE CHECK" : "READINESS", C_INFO, C_PANEL, text.align_left, "C = Context, L = Location, T = Trigger, E = Economics, S = Safety. A check mark means that independent gate is currently passing; ! means a guardrail is blocking new plans."), f_cell(1, row, readinessText, readinessCount == 5 ? C_BULL : C_WARN), f_cell(2, row, "GATES", C_MUTED, C_PANEL, text.align_left, "Five independent gates must pass for Quality A or B. A live active plan keeps its captured quality while this row shows current conditions."), f_cell(3, row, str.tostring(readinessCount) + "/5", readinessCount == 5 ? C_BULL : C_WARN), row += 1
-        if enableMtf
-            f_cell(0, row, "MTF", C_MUTED, C_PANEL, text.align_left, "Confirmed multi-timeframe trend states. ▲ bullish, ▼ bearish, ◆ range/conflicted, … unavailable because the selected timeframe is lower than the chart. HTF values use closed bars."), f_cell(1, row, f_tf_name(tf1) + " " + f_tf_mark(mtf1), f_tf_color(mtf1)), f_cell(2, row, f_tf_name(tf2) + " " + f_tf_mark(mtf2) + "  " + f_tf_name(tf3) + " " + f_tf_mark(mtf3), f_dir_color(mtfSum)), f_cell(3, row, f_tf_name(tf4) + " " + f_tf_mark(mtf4)+"  "+f_tf_name(tf5)+" "+f_tf_mark(mtf5), f_tf_color(mtf4)), row += 1
-        row := f_show_trade(row,stateColor)
-        row := f_show_learn(row)
-        row := f_show_context(row)
-    f_show_scan(row)
 
 string readableAlert = "Quantara Vision | " + syminfo.tickerid + " | " + timeframe.period + " | " + signalState + " | " + (not activeState and not planEndedNow ? "NONE" : signalDirection > 0 ? "LONG" : signalDirection < 0 ? "SHORT" : "NONE") + " | score=" + str.tostring(activeState or planEndedNow ? activeScore : rawScore, "#.0")
 bool hasPlan = activeState or planEndedNow

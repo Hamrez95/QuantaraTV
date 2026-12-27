@@ -5,3 +5,11 @@ The optional manual preview accepts linear instrument quantities and prices in q
 The companion research functions provide independent reaction counting, conservative candle outcomes, position arithmetic and bounded add checks. The walk-forward helper purges records that overlap the cutoff and groups parent trades. It expects externally prepared records with net R and confirmed timestamps. Results require independently sourced market data.
 
 Remaining work includes integrating confirmed zone revisions and setup state machines, protected add zone discovery, adverse averaging simulation, calibrated probability lookup, alert schema and panel integration. The current preview has no empirical probability estimate and has no automated liquidation check. Complete real data walk-forward evaluation and TradingView compilation before release.
+
+## TradingView beta check
+
+The full panel exceeded the Pine compiler token limit. The beta uses the compact decision panel to leave room for the research features. TradingView compiled the compact indicator and added it to the BTCUSDT 1h chart. The unrelated Scalping Strategy chart instance was removed.
+
+The TP1 frequency panel reports pooled historical outcomes by direction using next-open hypothetical fills. The range reflects ambiguous candles. It is not a calibrated forecast. Unfilled gaps are skipped. The manual preview shows a possible retest zone and blocks scenarios that fail the estimated stop and notional limits. It does not establish an actual fill or verify exchange liquidation levels.
+
+Independent walk-forward market validation, setup-specific calibration, full add alerts, and TradingView strategy compilation remain outstanding. The Basic account reported a limit of one saved script. The beta was added as an unsaved script; persistence across reload has not been verified.
