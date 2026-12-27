@@ -1,1 +1,1 @@
-indicator("Quantara Vision v1.0.1", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+indicator("Quantara Vision v2.0.0-beta", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)

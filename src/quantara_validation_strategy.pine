@@ -1,5 +1,5 @@
 //@version=6
-strategy("Quantara Vision Validation v1.0.1", "Quantara Vision", overlay = true, initial_capital=10000, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1, process_orders_on_close=true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+strategy("Quantara Vision Validation v2.0.0-beta", "Quantara Vision", overlay = true, initial_capital=10000, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=1, process_orders_on_close=true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
@@ -1559,6 +1559,65 @@ if showRadarEff
                 radarNotice += radarSymbols.get(id)+" "
 if barstate.islastconfirmedhistory
     radarReadyForChanges := true
+
+// Observed TP1 before initial stop, using next open as hypothetical fill.
+probH = input.int(20,"Outcome horizon (bars)",minval=2,maxval=200,group="Research")
+probMin = input.int(30,"Minimum resolved samples",minval=10,maxval=200,group="Research")
+var array<int> obsSide = array.new_int()
+var array<int> obsStart = array.new_int()
+var array<float> obsStop = array.new_float()
+var array<float> obsTarget = array.new_float()
+var array<int> resultsL = array.new_int()
+var array<int> resultsS = array.new_int()
+var int queuedSide = 0
+var float queuedStop = na
+var float queuedTarget = na
+if barstate.isconfirmed
+    if queuedSide!=0
+        if queuedSide*(open-queuedStop)>0 and queuedSide*(queuedTarget-open)>0
+            obsSide.push(queuedSide)
+            obsStart.push(bar_index)
+            obsStop.push(queuedStop)
+            obsTarget.push(queuedTarget)
+        queuedSide := 0
+    int j = obsSide.size()-1
+    while j>=0
+        int d = obsSide.get(j)
+        bool st = d>0 ? low<=obsStop.get(j) : high>=obsStop.get(j)
+        bool tg = d>0 ? high>=obsTarget.get(j) : low<=obsTarget.get(j)
+        bool expired = bar_index-obsStart.get(j)>=probH-1
+        if st or tg or expired
+            // -1 ambiguous, 1 target, 0 stop or timeout
+            int result = st and tg ? -1 : tg ? 1 : 0
+            array<int> dest = d>0 ? resultsL : resultsS
+            dest.push(result)
+            if dest.size()>300
+                dest.shift()
+            obsSide.remove(j)
+            obsStart.remove(j)
+            obsStop.remove(j)
+            obsTarget.remove(j)
+        j -= 1
+    if newCandidate
+        queuedSide := signalDirection
+        queuedStop := initialStop
+        queuedTarget := tp1
+f_observed(array<int> results) =>
+    int n = results.size()
+    int wins = 0
+    int unclear = 0
+    for v in results
+        wins += v==1 ? 1 : 0
+        unclear += v==-1 ? 1 : 0
+    n>=probMin ? str.tostring(100.0*wins/n,"#.0")+"–"+str.tostring(100.0*(wins+unclear)/n,"#.0")+"% n="+str.tostring(n) : "Insufficient n="+str.tostring(n)
+var table evidencePanel = table.new(position.bottom_right,2,3)
+if barstate.islast
+    table.cell(evidencePanel,0,0,"TP1 before stop",text_color=color.white,bgcolor=color.black)
+    table.cell(evidencePanel,1,0,str.tostring(probH)+" bars",text_color=color.white,bgcolor=color.black)
+    table.cell(evidencePanel,0,1,"Long",text_color=color.aqua,bgcolor=color.black)
+    table.cell(evidencePanel,1,1,f_observed(resultsL),text_color=color.white,bgcolor=color.black)
+    table.cell(evidencePanel,0,2,"Short",text_color=color.orange,bgcolor=color.black)
+    table.cell(evidencePanel,1,2,f_observed(resultsS),text_color=color.white,bgcolor=color.black)
 
 // Manual position preview. Linear instruments only, quote currency costs.
 manualEnabled = input.bool(false, "Enable manual position preview", group="Position preview")
