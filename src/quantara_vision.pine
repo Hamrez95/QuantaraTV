@@ -1,5 +1,5 @@
 //@version=6
-indicator("Quantara Vision v1.0.0", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+indicator("Quantara Vision v1.0.1", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
@@ -565,6 +565,7 @@ if array.size(srPrices) > 0
                 else if high>=lp-w and low<=lp+w and delta < -w
                     srIsSupport.set(i,not wasSupport)
                     srBrokenBar.set(i,bar_index)
+                    strength.set(i,0)
                     pending.set(i,0)
                     srTouches.set(i,1)
                     srFresh.set(i,bar_index)
@@ -1085,26 +1086,23 @@ f_ladder(int d,float risk) =>
     float first=na
     float second=na
     float third=na
+    distances=array.new_float()
     if srPrices.size()>0
         for k=0 to srPrices.size()-1
             float dist=math.round_to_mintick(d*(srPrices.get(k)-close)-widths.get(k))
             if pending.get(k)==0 and srIsSupport.get(k)==(d<0) and d*(srPrices.get(k)-close)>0
-                dist:=math.max(0,dist)
-                if na(first) or dist<first
-                    third:=second
-                    second:=first
-                    first:=dist
-                else if na(second) or dist<second
-                    third:=second
-                    second:=dist
-                else if na(third) or dist<third
-                    third:=dist
+                distances.push(math.max(0,dist))
     float gap=math.max(2*syminfo.mintick,atr*0.25)
-    if second-first<gap
-        second:=third
-        third:=na
-    if third-second<gap
-        third:=na
+    distances.sort()
+    for candidate in distances
+        if na(first)
+            first:=candidate
+        else if na(second)
+            if candidate-first>=gap
+                second:=candidate
+        else if candidate-second>=gap
+            third:=candidate
+            break
     int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
     float a1=n==1 ? 100 : partOne
     float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
@@ -1712,7 +1710,7 @@ if barstate.islast
         string panelQuality = activeState ? activeQuality : qualityText
         string stateText = signalState == "Candidate" or signalState == "Active Plan" ? (signalDirection > 0 ? "▲ LONG ACTIVE" : "▼ SHORT ACTIVE") : signalState == "Protected" ? "◈ TP1 · PROTECTED" : signalState == "Runner" ? "◈ TP2 · RUNNER" : signalState == "TP1 Hit" ? "◈ TP1 HIT" : signalState == "TP2 Hit" ? "◈ TP2 HIT" : signalState == "Early Watch" ? "◆ EARLY WATCH" : signalState == "Closed Stop" ? "× CLOSED · STOP" : signalState == "Closed TP3" ? "✓ CLOSED · TP3" : signalState == "Ambiguous Bar" ? "⚠ AMBIGUOUS BAR" : signalState == "Expired Event" ? "⛔ EXPIRED · EVENT" : signalState=="Closed Parts" ? "CLOSED · PARTS" : signalState=="Expired" ? "EXPIRED" : signalState == "High Risk" or eventBlackout ? "⛔ NO NEW TRADES" : "— NO TRADE"
         string guideTip = "Color guide: teal ▲ = bullish/support/target; coral ▼ = bearish/resistance/stop; amber ◆ = wait or warning; blue = entry or information; purple = broader context. Signals are decision support, not certainty."
-        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v1.0.0" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
+        f_cell(0, row, "QUANTARA VISION", C_CRYPTO), f_cell(1, row, "v1.0.1" + (showGuide ? " ⓘ" : ""), C_MUTED, C_PANEL, text.align_left, showGuide ? guideTip : ""), f_cell(2, row, syminfo.ticker, C_TEXT), f_cell(3, row, timeframe.period, C_MUTED), row += 1
         f_cell(0, row, stateText, stateColor, C_PANEL, text.align_left, "Current setup lifecycle. Candidate means conditions passed the score threshold; it does not imply certainty."), f_cell(1, row, activeState ? setupName : rawSetupName, C_TEXT, C_PANEL, text.align_left, "Detected setup family. Candle patterns contribute only when aligned with structure, level, trend, session, sweep, or retest context."), f_cell(2, row, "SCORE", C_MUTED, C_PANEL, text.align_left, "Explainable confidence score from 0 to 100 after penalties. Higher is stronger, not certain."), f_cell(3, row, str.tostring(math.round(activeState ? activeScore : rawScore)) + " · " + panelQuality, panelQuality == "QUALITY A" ? C_BULL : panelQuality == "QUALITY B" ? C_INFO : C_WARN, C_PANEL, text.align_right, "Quality A requires all five independent readiness checks and score 80+. Quality B requires all checks and the configured minimum score. Neither is a win-rate claim."), row += 1
         f_cell(0, row, "REGIME", C_MUTED, C_PANEL, text.align_left, "Confirmed structure and EMA context: BULL, BEAR, or RANGE."), f_cell(1, row, regime, f_dir_color(structureDir)), f_cell(2, row, "SESSION", C_MUTED, C_PANEL, text.align_left, marketStatusTip), f_cell(3, row, showMarketStatus ? marketStatus : activeSession, C_INFO, C_PANEL, text.align_left, marketStatusTip), row += 1
         if not activeState and displayMode != "Minimal"
@@ -1757,7 +1755,7 @@ if alertWorkflow=="All"
     events += mtfSum!=mtfSum[1] ? "MTF " : ""
     events += activeSession!=activeSession[1] ? "SESSION " : ""
     events += radarNotice!="" ? "RADAR " : ""
-string meta = "{\"version\":\"1.0.0\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string meta = "{\"version\":\"1.0.1\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
 string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(targets>=2 ? tp2 : na)+",\"tp3\":"+f_json_num(targets>=3 ? tp3 : na)+",\"rr\":"+f_json_num(weightedRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
 string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
 string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"

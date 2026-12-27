@@ -294,6 +294,7 @@ if array.size(srPrices) > 0
                 else if high>=lp-w and low<=lp+w and delta < -w
                     srIsSupport.set(i,not wasSupport)
                     srBrokenBar.set(i,bar_index)
+                    strength.set(i,0)
                     pending.set(i,0)
                     srTouches.set(i,1)
                     srFresh.set(i,bar_index)

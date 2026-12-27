@@ -137,26 +137,23 @@ f_ladder(int d,float risk) =>
     float first=na
     float second=na
     float third=na
+    distances=array.new_float()
     if srPrices.size()>0
         for k=0 to srPrices.size()-1
             float dist=math.round_to_mintick(d*(srPrices.get(k)-close)-widths.get(k))
             if pending.get(k)==0 and srIsSupport.get(k)==(d<0) and d*(srPrices.get(k)-close)>0
-                dist:=math.max(0,dist)
-                if na(first) or dist<first
-                    third:=second
-                    second:=first
-                    first:=dist
-                else if na(second) or dist<second
-                    third:=second
-                    second:=dist
-                else if na(third) or dist<third
-                    third:=dist
+                distances.push(math.max(0,dist))
     float gap=math.max(2*syminfo.mintick,atr*0.25)
-    if second-first<gap
-        second:=third
-        third:=na
-    if third-second<gap
-        third:=na
+    distances.sort()
+    for candidate in distances
+        if na(first)
+            first:=candidate
+        else if na(second)
+            if candidate-first>=gap
+                second:=candidate
+        else if candidate-second>=gap
+            third:=candidate
+            break
     int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
     float a1=n==1 ? 100 : partOne
     float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
