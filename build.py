@@ -3,7 +3,7 @@ import sys
 root=Path(__file__).resolve().parent
 def read(name):
     return (root/'modules'/(name+'.inc')).read_text().strip()
-common='\n\n'.join(read(x) for x in 'inputs structure context decision lifecycle chart radar panel events'.split())
+common='\n\n'.join(read(x) for x in 'inputs structure context decision lifecycle chart radar manual panel events'.split())
 for strategy in (False,True):
     header=read('header')
     if strategy:

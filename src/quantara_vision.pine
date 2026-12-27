@@ -1560,6 +1560,36 @@ if showRadarEff
 if barstate.islastconfirmedhistory
     radarReadyForChanges := true
 
+// Manual position preview. Linear instruments only, quote currency costs.
+manualEnabled = input.bool(false, "Enable manual position preview", group="Position preview")
+manualSide = input.string("Long", "Side", options=["Long","Short"], group="Position preview")
+manualQty = input.float(1, "Current quantity", minval=0, group="Position preview")
+manualEntry = input.float(0, "Average entry", minval=0, group="Position preview")
+manualAddQty = input.float(0, "Proposed quantity", minval=0, group="Position preview")
+manualAddPrice = input.float(0, "Proposed fill price", minval=0, group="Position preview")
+manualStop = input.float(0, "Proposed stop", minval=0, group="Position preview")
+manualCosts = input.float(0, "Total estimated costs in quote currency", minval=0, group="Position preview")
+manualRisk = input.float(0, "Maximum loss in quote currency", minval=0, group="Position preview")
+manualNotional = input.float(0, "Maximum notional in quote currency", minval=0, group="Position preview")
+int manualDir = manualSide=="Long" ? 1 : -1
+float manualTotal = manualQty+manualAddQty
+float manualAvg = manualTotal>0 ? (manualQty*manualEntry+manualAddQty*manualAddPrice)/manualTotal : na
+float manualBE = manualTotal>0 ? manualAvg+manualDir*manualCosts/manualTotal : na
+float manualLoss = math.max(0,manualDir*(manualAvg-manualStop)*manualTotal+manualCosts)
+string manualReason = manualQty<=0 or manualEntry<=0 or manualAddQty<=0 or manualAddPrice<=0 or manualStop<=0 or manualRisk<=0 or manualNotional<=0 ? "Missing inputs" : manualDir*(close-manualStop)<=0 or manualDir*(manualStop-manualBE)<0 ? "Stop unprotected" : manualLoss>manualRisk ? "Risk limit" : manualTotal*close>manualNotional ? "Notional limit" : "Preview only"
+var table manualPanel = table.new(position.bottom_left,2,4)
+if barstate.islast
+    table.clear(manualPanel,0,0,1,3)
+    if manualEnabled
+        table.cell(manualPanel,0,0,"Manual preview",text_color=color.white,bgcolor=color.new(color.black,15))
+        table.cell(manualPanel,1,0,manualReason,text_color=color.orange,bgcolor=color.new(color.black,15))
+        table.cell(manualPanel,0,1,"Average",text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,1,1,str.tostring(manualAvg,format.mintick),text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,0,2,"Break-even",text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,1,2,str.tostring(manualBE,format.mintick),text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,0,3,"Stop loss est.",text_color=color.white,bgcolor=color.black)
+        table.cell(manualPanel,1,3,str.tostring(manualLoss,"#.##"),text_color=color.white,bgcolor=color.black)
+
 var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 0), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
 bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
 var table radarPanel = independent ? table.new(f_pos(radarPos),4,16,bgcolor=C_PANEL) : panel
