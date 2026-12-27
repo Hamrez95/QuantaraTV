@@ -1,0 +1,20 @@
+Quantara Vision static checks passed
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.991s
+
+OK
+✓ src/quantara_validation_strategy.pine is valid Pine Script
+PASS src/quantara_validation_strategy.pine default 360 synthetic bars
+PASS src/quantara_validation_strategy.pine fixture 100 synthetic bars
+PASS Pine JSON → local journal 5 messages, 3 closed fixtures
+PASS src/quantara_validation_strategy.pine radar 100 synthetic bars
+PASS src/quantara_validation_strategy.pine fx 100 synthetic bars
+PASS src/quantara_validation_strategy.pine macro 100 synthetic bars
+✓ src/quantara_vision.pine is valid Pine Script
+PASS src/quantara_vision.pine default 360 synthetic bars
+PASS src/quantara_vision.pine fixture 100 synthetic bars
+PASS Pine JSON → local journal 5 messages, 3 closed fixtures
+PASS src/quantara_vision.pine radar 100 synthetic bars
+PASS src/quantara_vision.pine fx 100 synthetic bars
+PASS src/quantara_vision.pine macro 100 synthetic bars

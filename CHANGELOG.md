@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0-rc1
+
+Shared Pine builds, fixed risk basis, multi-target lifecycle, experimental playbooks, context and radar, educational chart overlays and local journal. See docs/rc1.md and START-FA.md for limitations.
+
 ## v0.6.2
 
 - Fixed the TP1/TP2 percentage-input signatures for Pine v6.

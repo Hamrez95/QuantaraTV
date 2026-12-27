@@ -64,3 +64,6 @@ if grep -REn 'TODO|FIXME|guaranteed|risk-free|institutional signal|90% win rate'
 fi
 
 echo "Quantara Vision static checks passed"
+cd "$root"
+python3 build.py --check
+python3 -m unittest discover -s tests

@@ -1,0 +1,26 @@
+# Release evidence and remaining scope
+
+Baseline 86f6f4bd982cf76106f30518efb6c579e0186197. Scope is a test build. Ranges map to the planning list. Each row describes the implementation boundary, not blanket acceptance.
+
+| IDs | Shipped in the candidate | Open verification or scope |
+|---|---|---|
+| 001–020 | Frozen risk basis, initial and remaining quantity, independent MTF visibility, missing data handling, closed-bar alerts, time and split guards, ordered targets, shared strategy generation | Live alerts, actual fills, exchange tick and order granularity, nonstandard charts, missing FX, event replay |
+| 021–035 | Five-bar internal extremes, outer pivots, equal levels, midpoint, protected pivot, latest gap and impulse origin with one inversion, displacement, failures, compression and divergences | Zones are simple proxies. No persistent multi-zone order book or independent supply/demand inventory. MACD hidden divergence remains partial. |
+| 036–047 | Priority regime classification using ADX, volatility, volume, session and reversal proxies | Calibration across sessions and feeds |
+| 048–059 | Directional scores, age decay, penalties, macro and coverage breakdown, watch quality and grades | No fitted probabilities, full covariance correction or calibrated market weights |
+| 060–078 | Point and pip, optional daily currency rate, step sizing, partial quantities and P/L, cost-aware stop, ATR/swing runner, caps, margin, entry cutoff, local exposure | Round-trip fee approximated at entry. No exchange liquidation or portfolio reconciliation. Exposure is gross initial risk prorated, not correlation-adjusted portfolio VaR. |
+| 079–090 | Optional setup selectors in decision.inc. First matching family wins. A shared exit policy applies. | Independent exits and measured per-family performance pending |
+| 091–105 | Macro proxies, BTC relative change, ETH/BTC ratio, rotation, stable dominance, optional user-supplied OI and funding IDs, shock and weekend indicators | Feed access, inverse contracts, exchange-specific funding units and spot/perpetual classification require validation |
+| 106–120 | Eight-currency proxy basket, DXY and gold/yield context, prior ranges, first-bar opening range, ADR, session timing, rollover | Strength uses major proxies. No full pairwise display or broker-specific preset catalog. Kill-zone windows and opening range are simplified. |
+| 121–135 | Confirmed radar, filter, ranking, change, age, second TF, volume, prior range R, three baskets, breadth and optional peer suppression | Peer proxy compares 24 recent returns on matching latest timestamps. Gaps may skew correlation. SCAN is not the chart decision. |
+| 136–155 | Table placement, themes, mobile, teaching, review, management, chart price tags, level offsets, contrast, status bars, Persian helper and screenshot option | Real-device readability, dense labels and all table combinations unverified. Review uses current bounded history. |
+| 156–170 | Close-time event aggregation, plan IDs, JSON, management, risk and discovery alerts, local receiver | Needs secure relay for live TradingView. No automatic external delivery configured. |
+| 171–190 | Common engine, emulator brackets, local per-plan statistics and grouped results, last 30% holdout, expanding score-floor folds, bootstrap drawdowns, cost sensitivity | Requires complete ordered alert data. At least 20 closures unlock research output. Statistics are unannualized R per plan relative to zero. No actual historical market study, broker parity certification, parameter grid replay or reload evidence. |
+| 191–208 | Modular sources, single-file builds, state logic, bounded visuals, last-bar sorting, regression checks, deterministic fixtures | Debug count is an estimate. Profiling, platform compiler and live regression are outstanding. |
+| 209–220 | Standalone loopback journal, local dashboard, version grouping, calendar/news adapter, optional Ollama review and explicit Telegram sender | No production Quantara .NET/Flutter changes, linked account, actual behavior tracking, provisioned calendar service or live messaging. No model is installed or tuned here. |
+
+## Formula notes
+
+Capped score adds structure (20, or 15 for chop/FX), location (15 or 20), trigger 15, economics 15, normalized directional MTF up to 15, participation up to 10, timing up to 5 and signed market context. Deductions include age up to 8, low volume 7, expansion 8, event penalty, chop 3 and thin timing 4. A score alone cannot activate a plan. The initial sizing divisor is (absolute initial distance + round-trip cost in price units) × contract value × conversion. Net TP2 R uses the same denominator. Weighted R assumes the three partial targets all fill. Ambiguous bars count as stop-first with adverse opening gaps. MAE and MFE use the entire closing bar.
+
+The model freezes candidate terms. Its day and week counters use chart boundaries. The validation script uses one entry, three separate OCA brackets and emulator commission and slippage properties. The panel and journal report the model. The tester reports emulator fills. Label times, size rounding and same-bar ordering can differ. The external request history defaults to 2500 source bars, so long historical windows can have incomplete context.
