@@ -177,7 +177,7 @@ f_add_level(float price, bool support, int originBar, string src) =>
                 widths.set(i,math.max(hw,widths.get(i)))
                 float combined = (array.get(srPrices, i) * array.get(srTouches, i) + price) / (array.get(srTouches, i) + 1)
                 array.set(srPrices, i, combined)
-                array.set(srTouches, i, array.get(srTouches, i) + 1)
+                // A merged pivot does not count as an independent visit.
                 srFresh.set(i,bar_index)
                 merged := true
                 break
@@ -191,6 +191,7 @@ f_add_level(float price, bool support, int originBar, string src) =>
         origins.push("|"+src+"|")
         array.push(srPrices, price)
         array.push(srTouches, 1)
+        srArmed.push(false)
         array.push(srIsSupport, support)
         line ln = line.new(math.max(originBar, bar_index - levelLookback), price, bar_index + 1, price, extend = extend.right, color = color.new(support ? C_BULL : C_BEAR, 38), width = 1)
         array.push(srLines, ln)
@@ -207,6 +208,7 @@ f_add_level(float price, bool support, int originBar, string src) =>
             box.delete(bands.shift())
             array.shift(srPrices)
             array.shift(srTouches)
+            srArmed.shift()
             array.shift(srIsSupport)
             array.shift(srBrokenBar)
             line.delete(array.shift(srLines))
@@ -240,6 +242,7 @@ if srFresh.size()>0
             box.delete(bands.remove(j))
             srPrices.remove(j)
             srTouches.remove(j)
+            srArmed.remove(j)
             srIsSupport.remove(j)
             srBrokenBar.remove(j)
             line.delete(srLines.remove(j))
@@ -286,6 +289,13 @@ if array.size(srPrices) > 0
         float delta=side*(close-lp)
         int age=bar_index-srFresh.get(i)
         if barstate.isconfirmed
+            if pending.get(i)==0 and not na(atr) and atr>0
+                bool visited = low<=lp+w and high>=lp-w
+                if srArmed.get(i) and visited
+                    srTouches.set(i,srTouches.get(i)+1)
+                    srArmed.set(i,false)
+                else if delta>w+atr*0.5
+                    srArmed.set(i,true)
             if pending.get(i)==0 and delta < -w-atr*breakoutAtr
                 pending.set(i,bar_index+1)
             else if pending.get(i)>0
@@ -297,6 +307,7 @@ if array.size(srPrices) > 0
                     strength.set(i,0)
                     pending.set(i,0)
                     srTouches.set(i,1)
+                    srArmed.set(i,false)
                     srFresh.set(i,bar_index)
                     vz.set(i,nz(relativeVolume,0))
             if age<6 and not na(atr) and atr>0

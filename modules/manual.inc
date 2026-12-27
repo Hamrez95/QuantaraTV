@@ -39,3 +39,5 @@ if barstate.islast
         table.cell(manualPanel,1,4,na(candidateLevel) ? "Unavailable" : f_fmt(candidateLow)+" – "+f_fmt(candidateHigh),text_color=color.white,bgcolor=color.black)
         table.cell(manualPanel,0,5,"Add scenario",text_color=color.white,bgcolor=color.black)
         table.cell(manualPanel,1,5,candidateProtected ? "Watch · confirm retest" : "Blocked",text_color=color.orange,bgcolor=color.black)
+
+bool addRetestConfirmed = manualEnabled and candidateProtected and barstate.isconfirmed and (manualDir>0 ? low<=candidateHigh and close>candidateHigh and close>open and structureDir>0 : high>=candidateLow and close<candidateLow and close<open and structureDir<0)
