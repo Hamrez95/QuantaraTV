@@ -13,3 +13,12 @@ The full panel exceeded the Pine compiler token limit. The beta uses the compact
 The TP1 frequency panel reports pooled historical outcomes by direction using next-open hypothetical fills. The range reflects ambiguous candles. It is not a calibrated forecast. Unfilled gaps are skipped. The manual preview shows a possible retest zone and blocks scenarios that fail the estimated stop and notional limits. It does not establish an actual fill or verify exchange liquidation levels.
 
 Independent walk-forward market validation, setup-specific calibration, full add alerts, and TradingView strategy compilation remain outstanding. The Basic account reported a limit of one saved script. The beta was added as an unsaved script; persistence across reload has not been verified.
+
+## Local market research
+
+Run `python -m companion.validate_market bars.json --output docs/research-report.json`.
+The local input is a 2025 BTCUSDT 15 minute archive. Its original provider and market type remain unverified. The report records the input SHA256. The raw archive is excluded from Git.
+
+The research baseline uses EMA pullbacks, ATR stops and targets, next open entry and a 20 bar horizon. Each opportunity is independent, so overlapping results cannot be interpreted as a tradable portfolio. Costs are assumed at 6 basis points per side. Ambiguous candles use the stop for P&L. Each test quarter uses only earlier completed outcomes with a 20 bar embargo. Brier scores are exploratory and do not establish calibration.
+
+All three test folds had negative expectancy. Do not enable this research setup as a validated trading recommendation. These results do not measure the full Quantara Pine logic or the incremental benefit of adding exposure.
