@@ -1,7 +1,7 @@
 // The broker emulator owns fills. The panel retains the separate conservative bar model.
 var float submittedQty = na
 if newCandidate and strategy.position_size==0
-    submittedQty := math.min(initialUnits, math.max(0,strategy.equity*0.95/close))
+    submittedQty := math.floor(math.min(initialUnits,math.max(0,strategy.equity*0.95/(close*syminfo.pointvalue)))/syminfo.mincontract)*syminfo.mincontract
     if submittedQty>0
         strategy.entry("QV",signalDirection==1 ? strategy.long : strategy.short,qty=submittedQty,comment=setupName)
 if activeState

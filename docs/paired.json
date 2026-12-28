@@ -1,0 +1,2246 @@
+{
+  "BTCUSDT-5-baseline": {
+    "control": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.627,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "close_fill": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.627,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "stress": {
+      "outcomes": {
+        "timeout": 6,
+        "unfilled": 9,
+        "target": 18,
+        "stop": 48
+      },
+      "n": 72,
+      "adds": 0,
+      "meanR": -0.5243,
+      "drawdownR": 38.445,
+      "tailR": -1.0,
+      "pf": 0.241
+    },
+    "protected": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.627,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "reserve": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 1,
+      "meanR": -0.2281,
+      "drawdownR": 19.268,
+      "tailR": -0.614,
+      "pf": 0.376
+    },
+    "candidates": 276,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          16,
+          4,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          14,
+          8,
+          8
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          3,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          14,
+          3,
+          11
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          6,
+          2,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          14,
+          2,
+          9
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          7,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          40,
+          7,
+          21
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          35,
+          9,
+          19
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "d66d7b5bc4bb19cf10debfc640c2f9b7e80a9b2d163129c1f71f094e7251ff06"
+  },
+  "BTCUSDT-5-local": {
+    "control": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.628,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "close_fill": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.628,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "stress": {
+      "outcomes": {
+        "timeout": 6,
+        "unfilled": 9,
+        "target": 18,
+        "stop": 48
+      },
+      "n": 72,
+      "adds": 0,
+      "meanR": -0.5243,
+      "drawdownR": 38.445,
+      "tailR": -1.0,
+      "pf": 0.241
+    },
+    "protected": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 0,
+      "meanR": -0.4451,
+      "drawdownR": 37.628,
+      "tailR": -1.0,
+      "pf": 0.382
+    },
+    "reserve": {
+      "outcomes": {
+        "timeout": 6,
+        "stop": 58,
+        "target": 17
+      },
+      "n": 81,
+      "adds": 1,
+      "meanR": -0.2281,
+      "drawdownR": 19.268,
+      "tailR": -0.614,
+      "pf": 0.376
+    },
+    "candidates": 276,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          16,
+          4,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          14,
+          8,
+          8
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          3,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          14,
+          3,
+          11
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          6,
+          2,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          14,
+          2,
+          9
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          7,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          40,
+          7,
+          21
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          35,
+          9,
+          19
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "703a0fe0834559411e206fb1c1325e9af92ebfd0f73045a623f32cfc1b76488b"
+  },
+  "BTCUSDT-15-baseline": {
+    "control": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "stress": {
+      "outcomes": {
+        "unfilled": 7,
+        "stop": 35,
+        "timeout": 4,
+        "target": 9
+      },
+      "n": 48,
+      "adds": 0,
+      "meanR": -0.5508,
+      "drawdownR": 26.439,
+      "tailR": -1.0,
+      "pf": 0.258
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.2314,
+      "drawdownR": 12.73,
+      "tailR": -0.5,
+      "pf": 0.379
+    },
+    "candidates": 163,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          11,
+          2,
+          10
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          9,
+          3,
+          8
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          0,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          10,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          4,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          5,
+          0,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          3,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          17,
+          10,
+          16
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          22,
+          4,
+          11
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "251bc7a51b60608a7acf21c04e4294fd57593510cb2fccbb9ea17f141bba429d"
+  },
+  "BTCUSDT-15-local": {
+    "control": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "stress": {
+      "outcomes": {
+        "unfilled": 7,
+        "stop": 35,
+        "timeout": 4,
+        "target": 9
+      },
+      "n": 48,
+      "adds": 0,
+      "meanR": -0.5508,
+      "drawdownR": 26.439,
+      "tailR": -1.0,
+      "pf": 0.258
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.4629,
+      "drawdownR": 25.459,
+      "tailR": -1.0,
+      "pf": 0.379
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 41,
+        "timeout": 4,
+        "target": 10
+      },
+      "n": 55,
+      "adds": 0,
+      "meanR": -0.2314,
+      "drawdownR": 12.73,
+      "tailR": -0.5,
+      "pf": 0.379
+    },
+    "candidates": 163,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          11,
+          2,
+          10
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          9,
+          3,
+          8
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          0,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          10,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          4,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          5,
+          0,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          3,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          17,
+          10,
+          16
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          22,
+          4,
+          11
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "0bff7dd2eddedc4f7f7e1cb07b18f8082dfb0f8adf9e4dc1a89afd83766b8c00"
+  },
+  "BTCUSDT-60-baseline": {
+    "control": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "stress": {
+      "outcomes": {
+        "unfilled": 5,
+        "stop": 4,
+        "target": 13,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 19,
+      "adds": 0,
+      "meanR": 0.2636,
+      "drawdownR": 2.661,
+      "tailR": -1.0,
+      "pf": 2.027
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.2496,
+      "drawdownR": 1.668,
+      "tailR": -0.5,
+      "pf": 2.48
+    },
+    "candidates": 70,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          1,
+          3,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          0,
+          1,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          3,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          3,
+          0,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          10,
+          6,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          3,
+          3,
+          7
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "dc00542706ab63133b999cf1af06c1f055199232e3b31c34140004a530d6ce09"
+  },
+  "BTCUSDT-60-local": {
+    "control": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "stress": {
+      "outcomes": {
+        "unfilled": 5,
+        "stop": 4,
+        "target": 13,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 19,
+      "adds": 0,
+      "meanR": 0.2635,
+      "drawdownR": 2.661,
+      "tailR": -1.0,
+      "pf": 2.027
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.4992,
+      "drawdownR": 3.336,
+      "tailR": -1.0,
+      "pf": 2.48
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 8,
+        "target": 14,
+        "timeout": 2,
+        "censored": 1
+      },
+      "n": 24,
+      "adds": 0,
+      "meanR": 0.2496,
+      "drawdownR": 1.668,
+      "tailR": -0.5,
+      "pf": 2.48
+    },
+    "candidates": 70,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          1,
+          3,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          0,
+          1,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          3,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          3,
+          0,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          10,
+          6,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          3,
+          3,
+          7
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "eff66563ef2c6819d6e8bb6be969aa08f4ae900db5d9fa58308e618929dda140"
+  },
+  "ETHUSDT-5-baseline": {
+    "control": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3924,
+      "drawdownR": 48.211,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3924,
+      "drawdownR": 48.213,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "stress": {
+      "outcomes": {
+        "stop": 68,
+        "unfilled": 17,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 104,
+      "adds": 0,
+      "meanR": -0.4755,
+      "drawdownR": 49.455,
+      "tailR": -1.0,
+      "pf": 0.288
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3924,
+      "drawdownR": 48.211,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.1962,
+      "drawdownR": 24.106,
+      "tailR": -0.5,
+      "pf": 0.448
+    },
+    "candidates": 520,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          40,
+          18,
+          19
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          22,
+          14,
+          14
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          10,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          9,
+          3,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          0,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          5,
+          2,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          25,
+          11,
+          9
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          21,
+          8,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          10,
+          7,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          14,
+          7,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          66,
+          24,
+          27
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          53,
+          26,
+          27
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "e637795fa9b42f9c6f0a191792ecf1833095adea089ee0e3524961eec5946ad7"
+  },
+  "ETHUSDT-5-local": {
+    "control": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3925,
+      "drawdownR": 48.223,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3925,
+      "drawdownR": 48.224,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "stress": {
+      "outcomes": {
+        "stop": 68,
+        "unfilled": 17,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 104,
+      "adds": 0,
+      "meanR": -0.4756,
+      "drawdownR": 49.461,
+      "tailR": -1.0,
+      "pf": 0.288
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.3925,
+      "drawdownR": 48.223,
+      "tailR": -1.0,
+      "pf": 0.448
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 85,
+        "target": 27,
+        "timeout": 9
+      },
+      "n": 121,
+      "adds": 0,
+      "meanR": -0.1963,
+      "drawdownR": 24.111,
+      "tailR": -0.5,
+      "pf": 0.448
+    },
+    "candidates": 520,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          40,
+          18,
+          19
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          22,
+          14,
+          14
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          10,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          9,
+          3,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          0,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          5,
+          2,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          25,
+          11,
+          9
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          21,
+          8,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          10,
+          7,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          14,
+          7,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          66,
+          24,
+          27
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          53,
+          26,
+          27
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "79d328501d6b128412a7a4aa4b48b00e084c3d44889a07687bf9427846706057"
+  },
+  "ETHUSDT-15-baseline": {
+    "control": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0381,
+      "drawdownR": 9.806,
+      "tailR": -1.0,
+      "pf": 1.068
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.038,
+      "drawdownR": 9.81,
+      "tailR": -1.0,
+      "pf": 1.068
+    },
+    "stress": {
+      "outcomes": {
+        "stop": 29,
+        "target": 20,
+        "ambiguous": 1,
+        "unfilled": 4,
+        "timeout": 3
+      },
+      "n": 53,
+      "adds": 0,
+      "meanR": -0.2316,
+      "drawdownR": 12.749,
+      "tailR": -1.0,
+      "pf": 0.601
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0381,
+      "drawdownR": 9.806,
+      "tailR": -1.0,
+      "pf": 1.068
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.019,
+      "drawdownR": 4.903,
+      "tailR": -0.5,
+      "pf": 1.068
+    },
+    "candidates": 252,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          14,
+          10,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          17,
+          5,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          1,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          0,
+          3,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          0,
+          1,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          2,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          10,
+          4,
+          6
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          12,
+          5,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          4,
+          0,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          2,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          36,
+          11,
+          15
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          36,
+          15,
+          9
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "0008a53f79221af3be128aa359d704bcdee7ef0048fb96363c00749550ed5531"
+  },
+  "ETHUSDT-15-local": {
+    "control": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0378,
+      "drawdownR": 9.811,
+      "tailR": -1.0,
+      "pf": 1.067
+    },
+    "close_fill": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0377,
+      "drawdownR": 9.814,
+      "tailR": -1.0,
+      "pf": 1.067
+    },
+    "stress": {
+      "outcomes": {
+        "stop": 29,
+        "target": 20,
+        "ambiguous": 1,
+        "unfilled": 4,
+        "timeout": 3
+      },
+      "n": 53,
+      "adds": 0,
+      "meanR": -0.2318,
+      "drawdownR": 12.754,
+      "tailR": -1.0,
+      "pf": 0.601
+    },
+    "protected": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0378,
+      "drawdownR": 9.811,
+      "tailR": -1.0,
+      "pf": 1.067
+    },
+    "reserve": {
+      "outcomes": {
+        "stop": 31,
+        "target": 22,
+        "ambiguous": 1,
+        "timeout": 3
+      },
+      "n": 57,
+      "adds": 0,
+      "meanR": 0.0189,
+      "drawdownR": 4.905,
+      "tailR": -0.5,
+      "pf": 1.067
+    },
+    "candidates": 250,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          14,
+          10,
+          5
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          17,
+          5,
+          7
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          1,
+          1,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          0,
+          3,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          0,
+          1,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          2,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          10,
+          4,
+          6
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          13,
+          5,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          4,
+          0,
+          3
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          3,
+          2,
+          4
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          34,
+          11,
+          15
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          35,
+          15,
+          9
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "c43b48daa730ed5fb0773275e982c26a0a53fbf51d9ad52b8a4aca9f5ce4b6ca"
+  },
+  "ETHUSDT-60-baseline": {
+    "control": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.0819,
+      "drawdownR": 4.893,
+      "tailR": -1.0,
+      "pf": 0.863
+    },
+    "close_fill": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.0821,
+      "drawdownR": 4.898,
+      "tailR": -1.0,
+      "pf": 0.863
+    },
+    "stress": {
+      "outcomes": {
+        "target": 5,
+        "timeout": 3,
+        "unfilled": 5,
+        "stop": 7
+      },
+      "n": 15,
+      "adds": 0,
+      "meanR": 0.0784,
+      "drawdownR": 3.416,
+      "tailR": -1.0,
+      "pf": 1.162
+    },
+    "protected": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.0819,
+      "drawdownR": 4.893,
+      "tailR": -1.0,
+      "pf": 0.863
+    },
+    "reserve": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 1,
+      "meanR": -0.044,
+      "drawdownR": 2.508,
+      "tailR": -0.5,
+      "pf": 0.854
+    },
+    "candidates": 82,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          2,
+          4,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          8,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          6,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          2,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          0,
+          0,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          12,
+          3,
+          6
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          10,
+          5,
+          5
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "d0a000fbaf7318e2e01d0b92d0f5f2a52d78b7ef1e058d2fc9f6cb37726a0415"
+  },
+  "ETHUSDT-60-local": {
+    "control": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.082,
+      "drawdownR": 4.894,
+      "tailR": -1.0,
+      "pf": 0.863
+    },
+    "close_fill": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.0822,
+      "drawdownR": 4.899,
+      "tailR": -1.0,
+      "pf": 0.862
+    },
+    "stress": {
+      "outcomes": {
+        "target": 5,
+        "timeout": 3,
+        "unfilled": 5,
+        "stop": 7
+      },
+      "n": 15,
+      "adds": 0,
+      "meanR": 0.0782,
+      "drawdownR": 3.417,
+      "tailR": -1.0,
+      "pf": 1.162
+    },
+    "protected": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 0,
+      "meanR": -0.082,
+      "drawdownR": 4.894,
+      "tailR": -1.0,
+      "pf": 0.863
+    },
+    "reserve": {
+      "outcomes": {
+        "target": 6,
+        "timeout": 3,
+        "stop": 11
+      },
+      "n": 20,
+      "adds": 1,
+      "meanR": -0.0441,
+      "drawdownR": 2.509,
+      "tailR": -0.5,
+      "pf": 0.854
+    },
+    "candidates": 82,
+    "cohorts": [
+      {
+        "family": "Breakout Retest",
+        "side": -1,
+        "n": [
+          2,
+          4,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Breakout Retest",
+        "side": 1,
+        "n": [
+          8,
+          1,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": -1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Failed Breakout",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": -1,
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "HTF Reversal",
+        "side": 1,
+        "n": [
+          1,
+          0,
+          1
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": -1,
+        "n": [
+          6,
+          2,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Liquidity Sweep Reversal",
+        "side": 1,
+        "n": [
+          3,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": -1,
+        "n": [
+          2,
+          0,
+          0
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Range Reversal",
+        "side": 1,
+        "n": [
+          0,
+          0,
+          2
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": -1,
+        "n": [
+          12,
+          3,
+          6
+        ],
+        "status": "sparse"
+      },
+      {
+        "family": "Trend Pullback",
+        "side": 1,
+        "n": [
+          10,
+          5,
+          5
+        ],
+        "status": "sparse"
+      }
+    ],
+    "ledger_sha256": "a66d07bd4354e6d02b4205176d89382b5a883328fae8ff4e903168558a739328"
+  }
+}

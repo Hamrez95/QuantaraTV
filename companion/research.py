@@ -1,6 +1,6 @@
 """Offline advisory research. Prices and quantities use linear quote currency units."""
 from dataclasses import dataclass
-from math import floor, ceil
+from math import isfinite
 
 @dataclass(frozen=True)
 class Zone:
@@ -18,7 +18,7 @@ class Fill:
 def position(fills, side, exit_fee=0):
     if side not in (-1, 1) or not fills or exit_fee < 0:
         raise ValueError("invalid position")
-    if any(f.qty <= 0 or f.price <= 0 or f.fee < 0 for f in fills):
+    if not isfinite(exit_fee) or any(not all(map(isfinite,(f.price,f.qty,f.fee))) or f.qty <= 0 or f.price <= 0 or f.fee < 0 for f in fills):
         raise ValueError("invalid fill")
     qty = sum(f.qty for f in fills)
     avg = sum(f.qty*f.price for f in fills)/qty
@@ -26,26 +26,49 @@ def position(fills, side, exit_fee=0):
     be = avg + side*(sum(f.fee for f in fills)+exit_fee)/qty
     return qty, avg, be
 
+def reduce_position(fills, side, quantity, price, fee=0, funding=0, exit_fee=0):
+    """One partial reduction under weighted average accounting."""
+    qty, avg, _ = position(fills, side, exit_fee)
+    if not all(map(isfinite,(quantity,price,fee,funding))) or not 0 < quantity < qty or price<=0 or fee<0:
+        raise ValueError("invalid reduction")
+    left = qty-quantity
+    paid = sum(f.fee for f in fills)+funding
+    realized = side*(price-avg)*quantity-fee-paid*quantity/qty
+    leg = avg+side*(paid/qty+exit_fee/left)
+    return dict(quantity=left,average=avg,realized=realized,leg_be=leg,plan_be=leg-side*realized/left)
+
+
 def add_preview(fills, side, proposed, stop, market, equity, max_risk,
-                max_leverage, lot, exit_fee=0, liquidation=None):
-    if min(market, equity, max_risk, max_leverage, lot) <= 0:
-        raise ValueError("positive limits required")
-    qty, avg, be = position([*fills, proposed], side, exit_fee)
-    risk = max(0, side*(avg-stop)*qty + sum(f.fee for f in fills)
-               + proposed.fee + exit_fee)
+                max_leverage, lot, exit_fee=0, liquidation=None, *, mode=None,
+                original_stop=None, stress=None, buffer=None, fresh=False):
+    limits=(market,equity,max_risk,max_leverage,lot,stop)
+    if not all(map(isfinite,limits)) or min(limits)<=0 or max_risk>1 or not fills:
+        raise ValueError("invalid limits")
+    qty, avg, be = position([*fills, proposed],side,exit_fee)
+    loss = None
+    giveback = None
     reason = None
-    if abs(proposed.qty/lot-round(proposed.qty/lot)) > 1e-8:
-        reason = "lot"
-    elif side*(market-stop) <= 0 or side*(stop-be) < 0:
-        reason = "unprotected"
-    elif liquidation is not None and side*(stop-liquidation) <= 0:
-        reason = "liquidation"
-    elif risk > equity*max_risk:
-        reason = "risk"
-    elif qty*market > equity*max_leverage:
-        reason = "leverage"
-    return dict(eligible=reason is None, reason=reason, quantity=qty,
-                average=avg, break_even=be, stop_risk=risk)
+    if mode not in ("spot","isolated") or not fresh or original_stop is None or stress is None or not isfinite(original_stop) or original_stop<=0 or not isfinite(stress) or stress<0:
+        reason = "unknown exposure"
+    else:
+        stressed = stop-side*stress
+        loss = max(0,side*(be-stressed)*qty)
+        giveback = side*(market-stressed)*(qty-proposed.qty)+side*(proposed.price-stressed)*proposed.qty+exit_fee+proposed.fee
+        if mode=="spot" and side<0:
+            reason="spot short"
+        elif any(abs(q/lot-round(q/lot))>1e-8 for q in (qty,proposed.qty)):
+            reason="lot"
+        elif stressed<=0 or min(side*(market-stop),side*(proposed.price-stop))<=0 or side*(stressed-be)<0 or side*(stop-original_stop)<0:
+            reason="unprotected"
+        elif mode=="isolated" and (not liquidation or not buffer or not isfinite(liquidation+buffer) or min(liquidation,buffer)<=0 or side*(stressed-liquidation)<=buffer):
+            reason="liquidation"
+        elif max(loss,giveback)>equity*max_risk:
+            reason="risk"
+        elif qty*max(market,proposed.price)>equity*(min(1,max_leverage) if mode=="spot" else max_leverage):
+            reason="leverage"
+    return dict(eligible=reason is None, reason=reason, quantity=qty, average=avg,
+                break_even=be, stop_risk=loss, giveback=giveback, effective_leverage=qty*market/equity)
+
 
 def reaction_count(bars, zone, departure):
     """Count visits only after a departure on the relevant side."""

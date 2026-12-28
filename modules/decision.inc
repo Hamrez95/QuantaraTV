@@ -128,8 +128,8 @@ f_edge(float price,int d) =>
 float noise=math.max((spreadTicks+slippageTicks+2)*syminfo.mintick,0.12*atr+0.15*ta.sma(high-low-math.abs(close-open),10))
 float anchorL=sweepLow ? low : retestUp ? math.min(low,breakHi) : nz(f_edge(nearestSupport,-1),nz(lastLow,low))
 float anchorS=sweepHigh ? high : retestDown ? math.max(high,breakLo) : nz(f_edge(nearestResistance,1),nz(lastHigh,high))
-float tentativeLongStop=math.round_to_mintick(math.min(anchorL,low)-noise)
-float tentativeShortStop=math.round_to_mintick(math.max(anchorS,high)+noise)
+float tentativeLongStop=math.floor((math.min(anchorL,low)-noise)/syminfo.mintick)*syminfo.mintick
+float tentativeShortStop=math.ceil((math.max(anchorS,high)+noise)/syminfo.mintick)*syminfo.mintick
 float tentativeLongRisk=close-tentativeLongStop
 float tentativeShortRisk=tentativeShortStop-close
 float tentativeCost = close * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
@@ -156,7 +156,7 @@ f_ladder(int d,float risk) =>
             break
     int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
     float a1=n==1 ? 100 : partOne
-    float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
+    float a2=n==2 ? 100-a1 : n==3 ? math.min(100-a1,partTwo) : 0
     float reward=(first*a1+nz(second)*a2+nz(third)*(100-a1-a2))/100
     float ratio=n>0 and first>tentativeCost and risk>0 ? (reward-tentativeCost)/(risk+tentativeCost) : na
     [close+d*first,close+d*nz(second,first),close+d*nz(third,nz(second,first)),n,ratio]

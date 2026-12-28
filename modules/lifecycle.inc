@@ -95,7 +95,7 @@ else if not activeState and candidate and reentryAllowed
     stop := structuralStop
     targets := rawDirection>0 ? nL : nS
     tp1ClosePct := targets==1 ? 100 : partOne
-    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? partTwo : 0
+    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? math.min(100-tp1ClosePct,partTwo) : 0
     tp1 := rawDirection>0 ? l1 : s1
     tp2 := rawDirection>0 ? tentativeLongTarget : tentativeShortTarget
     tp3 := rawDirection>0 ? l3 : s3

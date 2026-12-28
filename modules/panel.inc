@@ -121,10 +121,10 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,showGuide ? "QV 2.0 ⓘ" : "QV 2.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,0,showGuide ? "QV 2.0b2 ⓘ" : "QV 2.0b2",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
     f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
     f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
-    if mobile and showMarketStatus
+    if displayMode!="Minimal" and showMarketStatus
         f_cell(0,3,"Market",C_MUTED), f_cell(1,3,regime)
         f_cell(0,4,late or guardrailReason!="" ? "Risk" : "Checks",C_WARN), f_cell(1,4,late ? "Late" : guardrailReason!="" ? guardrailReason : str.tostring(readinessCount)+" / 5 · MTF "+str.tostring(enableMtf ? mtfAvailable : 0))
         f_cell(0,5,"Support",C_BULL), f_cell(1,5,na(nearestSupport) ? "—" : f_fmt(f_edge(nearestSupport,-1))+" – "+f_fmt(f_edge(nearestSupport,1)))
@@ -142,3 +142,23 @@ if barstate.islast
         table.clear(ctxPanel,0,0,3,11)
     if showSignalPanel
         f_mobile()
+
+        if displayMode!="Minimal"
+            if manualEnabled
+                f_cell(0,11,"Add review",C_INFO), f_cell(1,11,addRetestConfirmed ? "RETEST · review" : firstVisit and blockAdd=="" ? "Expired" : blockAdd!="" ? blockAdd : "Watch",C_WARN)
+                if snapshotOK
+                    f_cell(0,12,"Current / if filled"), f_cell(1,12,f_fmt(manualEntry)+" / "+f_fmt(manualAvg))
+                    f_cell(0,13,"At close / net BE"), f_cell(1,13,f_fmt(close)+" / "+f_fmt(manualBE))
+                    if not na(watchBar) or firstVisit
+                        f_cell(0,14,"Zone · 8 bars"), f_cell(1,14,f_fmt(outerEdge)+" – "+f_fmt(frozenEdge))
+                        f_cell(0,15,"SL / giveback"), f_cell(1,15,f_fmt(frozenStop)+" / "+f_fmt(giveback))
+            else if displayMode=="Review"
+                f_cell(0,11,"TP1 · "+str.tostring(probH)+" bars"), f_cell(1,11,"Observed only",C_WARN)
+                f_cell(0,12,"L "+longPlaybookName), f_cell(1,12,f_observed(resultsL,familiesL,longPlaybookName))
+                f_cell(0,13,"S "+shortPlaybookName), f_cell(1,13,f_observed(resultsS,familiesS,shortPlaybookName))
+    if showRadarEff and radarOrder.size()>0
+        for ri=0 to math.min(radarOrder.size(),6)-1
+            int rid=radarOrder.get(ri)
+            int rr=independent ? ri : ri+16
+            f_radarPanel(0,rr,radarSymbols.get(rid))
+            f_radarPanel(1,rr,duplicate.get(rid) ? "PEER" : str.tostring(radarScores.get(rid),"#"),f_dir_color(radarDirs.get(rid)))

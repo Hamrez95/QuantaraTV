@@ -8,7 +8,14 @@ class ResearchTest(unittest.TestCase):
     def test_add(self):
         args=([Fill(100,2)],1,Fill(106,1))
         self.assertFalse(add_preview(*args,101,106,10000,.01,2,1)["eligible"])
-        self.assertTrue(add_preview(*args,103,106,10000,.01,2,1)["eligible"])
+        opts=dict(fresh=True,original_stop=99,stress=0,mode="spot")
+        check=lambda **kw:add_preview(*args,103,106,10000,.01,2,1,**kw)
+        self.assertFalse(check()["eligible"])
+        self.assertTrue(check(**opts)["eligible"])
+        self.assertEqual(check(**opts)["giveback"],9)
+        self.assertFalse(check(**dict(opts,mode="isolated"))["eligible"])
+        self.assertEqual(add_preview(*args,103,106,10000,.0008,2,1,**opts)["reason"],"risk")
+        self.assertEqual(reduce_position([Fill(100,2)],1,1,105)["plan_be"],95)
     def test_visits(self):
         self.assertEqual(reaction_count([(99,101)]*5+[(104,105),(99,101)],Zone(99,101,0,1),2),2)
     def test_outcomes(self):

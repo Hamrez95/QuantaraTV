@@ -1,28 +1,40 @@
-# Quantara Vision V2 development
+# Quantara Vision 2.0.0-beta.2
 
-The optional manual preview accepts linear instrument quantities and prices in quote currency. It displays hypothetical weighted entry, estimated break-even and stop loss. Enter total estimated costs for both entry and exit. It does not read exchange balances or place orders. The notional limit is a user supplied cap. Liquidation and funding are not modeled in this Pine preview.
+Keep #50 in draft. Preserve 1.0.1 at 515c5ec for rollback. The beta compiled on TradingView. The evidence does not establish improved expectancy, an actionable probability or an advantage from increasing size.
 
-The companion research functions provide independent reaction counting, conservative candle outcomes, position arithmetic and bounded add checks. The walk-forward helper purges records that overlap the cutoff and groups parent trades. It expects externally prepared records with net R and confirmed timestamps. Results require independently sourced market data.
+## TradingView check
 
-Remaining work includes integrating confirmed zone revisions and setup state machines, protected add zone discovery, adverse averaging simulation, calibrated probability lookup, alert schema and panel integration. The current preview has no empirical probability estimate and has no automated liquidation check. Complete real data walk-forward evaluation and TradingView compilation before release.
+BINANCE BTCUSDT 1h, November 27 through December 28, 2026. Starting balance 10,000 USDT. Strategy Tester reported +535.92 USDT (+5.36%), maximum drawdown 100.52 USDT (1%), profit factor 12.676 and five winning rows out of ten. Partial exits shared four entry timestamps. Removing the largest winning row (+542.15) leaves -6.23 USDT by simple subtraction. This sensitivity check does not simulate a different execution path.
 
-## TradingView beta check
+Both scripts compiled. The temporary validation strategy was removed. Reloading the saved layout showed one Quantara Vision beta.2. The compact panel keeps the script within compiler limits. No live orders were submitted.
 
-The full panel exceeded the Pine compiler token limit. The beta uses the compact decision panel to leave room for the research features. TradingView compiled the compact indicator and added it to the BTCUSDT 1h chart. The unrelated Scalping Strategy chart instance was removed.
+## Paired research
 
-The TP1 frequency panel reports pooled historical outcomes by direction using next-open hypothetical fills. The range reflects ambiguous candles. It is not a calibrated forecast. Unfilled gaps are skipped. The manual preview shows a possible retest zone and blocks scenarios that fail the estimated stop and notional limits. It does not establish an actual fill or verify exchange liquidation levels.
+Run from the repository root with PineTS available. Use a checkout containing 515c5ec and a writable sibling market directory.
 
-Independent walk-forward market validation, setup-specific calibration, full add alerts, and TradingView strategy compilation remain outstanding. The Basic account reported a limit of one saved script. The beta was added as an unsaved script; persistence across reload has not been verified.
+    python build.py --check
+    python -m unittest discover tests
+    python -m companion.spot
+    python batch.py
+    python -m companion.paired
 
-## Local market research
+The 24 verified Binance spot archives supply continuous 2025 BTCUSDT and ETHUSDT candles. See spot-hashes.json, baseline-hashes.json, evaluation-protocol.md and paired.json. Each run writes an opportunity ledger under ../market. The replay removes the 750-bar cap and disables MTF alignment because higher-timeframe data was unavailable to the runtime. Spot shorts are hypothetical. Opportunities can overlap. The replay scores TP1 against the initial stop over 20 bars, independently of Strategy Tester partial exits. Later manual preview, display and order sizing edits were outside the candidate comparison.
 
-Run `python -m companion.validate_market bars.json --output docs/research-report.json`.
-The local input is a 2025 BTCUSDT 15 minute archive. Its original provider and market type remain unverified. The report records the input SHA256. The raw archive is excluded from Git.
+October through December held-out results use next-open entry and six basis points per side. Stress adds one bar of delay and doubles costs. R uses initial stop distance plus modeled costs.
 
-The research baseline uses EMA pullbacks, ATR stops and targets, next open entry and a 20 bar horizon. Each opportunity is independent, so overlapping results cannot be interpreted as a tradable portfolio. Costs are assumed at 6 basis points per side. Ambiguous candles use the stop for P&L. Each test quarter uses only earlier completed outcomes with a 20 bar embargo. Brier scores are exploratory and do not establish calibration.
+| Market | Minutes | Beta scored | 1.0.1 mean R | Beta mean R | Beta stress R |
+|---|---|---|---|---|---|
+| BTC | 5 | 81 | -0.4451 | -0.4451 | -0.5243 |
+| BTC | 15 | 55 | -0.4629 | -0.4629 | -0.5508 |
+| BTC | 60 | 24 | 0.4992 | 0.4992 | 0.2635 |
+| ETH | 5 | 121 | -0.3924 | -0.3925 | -0.4756 |
+| ETH | 15 | 57 | 0.0381 | 0.0378 | -0.2318 |
+| ETH | 60 | 20 | -0.0819 | -0.0820 | 0.0782 |
 
-All three test folds had negative expectancy. Do not enable this research setup as a validated trading recommendation. These results do not measure the full Quantara Pine logic or the incremental benefit of adding exposure.
+## Review follow-up for #36
 
-TradingView validation strategy compiled and ran on BTCUSDT 1h. The displayed November 26 to December 27 sample showed 10 closed trades, 30% profitable, net P&L -62.29 USDT, maximum drawdown 118.97 USDT and profit factor 0.292. Margin call markers and one script execution warning were visible. These figures require investigation before release. The temporary strategy instance was removed after inspection. The indicator remains on the chart.
-
-Latest TradingView check: both scripts compiled. The capped-size strategy on BTCUSDT 1h showed 11 trades, +476.82 USDT net, 36.36% profitable, 118.97 USDT max drawdown and profit factor 6.42. The displayed execution count of 1 represents the selected on-bar-close mode. It is not a warning. The earlier warning interpretation was incorrect. The sample is small and cannot establish profitability. The indicator and strategy share signal logic but emulator fills can differ from the internal plan.
+- #43, #44 and #45. Manual preview defaults off. It checks snapshot age and symbol, lot step, exposure, spot or supplied isolated liquidation estimate, gap stress, giveback and available room. It freezes a zone revision for a first confirmed retest. Exchange state and actual fills remain unknown. Adverse averaging stays simulation only. The exploratory policy proxies produced zero protected additions and two reserve additions in beta holdout. They cannot validate Pine execution or establish a feasible fill interval.
+- #37 and #39. Recovered both baseline scripts and checked mirrored ladder and flip fixtures. Separated pivot weights from visits and required full departure. Baseline TradingView reconciliation and exhaustive pending-break and revision cases remain open.
+- #38, #40 and #41. Added gap handling, separate execution clocks, actual Pine candidate replay, directional rounding and lot limits. Remaining checks include frozen revision identity per ledger record, MTF and family parity, and reconciliation of each parent, partial fill, commission and remaining quantity.
+- #42 and #47. Integrated manual and review views into the compact panel and updated alert identity. Synthetic default, radar, FX, macro and journal checks passed for both builds. Full placement, live alert deduplication, snapshot edits and pan and zoom regression still require interactive coverage.
+- #46 and #48. No family and direction had 30 usable observations in each of fit, calibration and holdout. Keep empirical ranges descriptive. Block-based uncertainty, independent validation with default settings and broader samples remain release requirements. Preserve negative results.

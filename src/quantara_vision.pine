@@ -1,5 +1,5 @@
 //@version=6
-indicator("Quantara Vision v2.0.0-beta", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
+indicator("Quantara Vision v2.0.0-beta.2", "Quantara Vision", overlay = true, calc_bars_count=750, max_bars_back = 1500, max_lines_count = 240, max_labels_count = 160, max_boxes_count = 80, dynamic_requests = true)
 
 // Quantara Vision is decision support, not financial advice. Confirmed signals use closed bars.
 // External headlines/order flow are intentionally unavailable in Pine; event slots are user supplied.
@@ -422,6 +422,9 @@ var array<float> vz = array.new_float()
 var array<string> origins = array.new_string()
 var array<int> srFresh = array.new_int()
 var array<int> srTouches = array.new<int>()
+var array<int> srPivots = array.new_int()
+var array<int> srRevision = array.new_int()
+var array<int> srBorn = array.new_int()
 var array<bool> srArmed = array.new_bool()
 var array<bool> srIsSupport = array.new<bool>()
 var array<line> srLines = array.new<line>()
@@ -447,10 +450,12 @@ f_add_level(float price, bool support, int originBar, string src) =>
                     merged := true
                     break
                 widths.set(i,math.max(hw,widths.get(i)))
-                float combined = (array.get(srPrices, i) * array.get(srTouches, i) + price) / (array.get(srTouches, i) + 1)
+                float combined = (array.get(srPrices, i) * srPivots.get(i) + price) / (srPivots.get(i) + 1)
                 array.set(srPrices, i, combined)
                 // A merged pivot does not count as an independent visit.
-                srFresh.set(i,bar_index)
+                srPivots.set(i,srPivots.get(i)+1)
+                srRevision.set(i,time)
+                srArmed.set(i,false)
                 merged := true
                 break
     if not merged
@@ -463,6 +468,9 @@ f_add_level(float price, bool support, int originBar, string src) =>
         origins.push("|"+src+"|")
         array.push(srPrices, price)
         array.push(srTouches, 1)
+        srPivots.push(1)
+        srRevision.push(time)
+        srBorn.push(time)
         srArmed.push(false)
         array.push(srIsSupport, support)
         line ln = line.new(math.max(originBar, bar_index - levelLookback), price, bar_index + 1, price, extend = extend.right, color = color.new(support ? C_BULL : C_BEAR, 38), width = 1)
@@ -480,6 +488,9 @@ f_add_level(float price, bool support, int originBar, string src) =>
             box.delete(bands.shift())
             array.shift(srPrices)
             array.shift(srTouches)
+            srPivots.shift()
+            srRevision.shift()
+            srBorn.shift()
             srArmed.shift()
             array.shift(srIsSupport)
             array.shift(srBrokenBar)
@@ -514,6 +525,9 @@ if srFresh.size()>0
             box.delete(bands.remove(j))
             srPrices.remove(j)
             srTouches.remove(j)
+            srPivots.remove(j)
+            srRevision.remove(j)
+            srBorn.remove(j)
             srArmed.remove(j)
             srIsSupport.remove(j)
             srBrokenBar.remove(j)
@@ -566,7 +580,7 @@ if array.size(srPrices) > 0
                 if srArmed.get(i) and visited
                     srTouches.set(i,srTouches.get(i)+1)
                     srArmed.set(i,false)
-                else if delta>w+atr*0.5
+                else if side*((wasSupport ? low : high)-lp)>w+atr*0.5
                     srArmed.set(i,true)
             if pending.get(i)==0 and delta < -w-atr*breakoutAtr
                 pending.set(i,bar_index+1)
@@ -577,17 +591,20 @@ if array.size(srPrices) > 0
                     srIsSupport.set(i,not wasSupport)
                     srBrokenBar.set(i,bar_index)
                     strength.set(i,0)
+                    srPivots.set(i,1)
+                    srRevision.set(i,time)
+                    age:=0
                     pending.set(i,0)
                     srTouches.set(i,1)
                     srArmed.set(i,false)
                     srFresh.set(i,bar_index)
                     vz.set(i,nz(relativeVolume,0))
-            if age<6 and not na(atr) and atr>0
+            if wasSupport==srIsSupport.get(i) and age<6 and not na(atr) and atr>0
                 strength.set(i,math.max(strength.get(i),math.min(20,delta/atr*10)))
         if barstate.islast
             string os=origins.get(i)
             float tfWeight=str.contains(os,"|1W|") ? 25 : str.contains(os,"|1D|") ? 22 : str.contains(os,"|240|") ? 18 : str.contains(os,"|60|") ? 12 : 6
-            float rankZ=tfWeight+strength.get(i)+math.min(15,touches*5)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
+            float rankZ=tfWeight+strength.get(i)+math.max(0,math.min(15,srTouches.get(i)*5)-math.max(0,srTouches.get(i)-3)*3)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
             int brokenAt = array.get(srBrokenBar, i)
             bool recentlyBroken = not na(brokenAt) and bar_index - brokenAt <= 15
             line ln = array.get(srLines, i)
@@ -1089,8 +1106,8 @@ f_edge(float price,int d) =>
 float noise=math.max((spreadTicks+slippageTicks+2)*syminfo.mintick,0.12*atr+0.15*ta.sma(high-low-math.abs(close-open),10))
 float anchorL=sweepLow ? low : retestUp ? math.min(low,breakHi) : nz(f_edge(nearestSupport,-1),nz(lastLow,low))
 float anchorS=sweepHigh ? high : retestDown ? math.max(high,breakLo) : nz(f_edge(nearestResistance,1),nz(lastHigh,high))
-float tentativeLongStop=math.round_to_mintick(math.min(anchorL,low)-noise)
-float tentativeShortStop=math.round_to_mintick(math.max(anchorS,high)+noise)
+float tentativeLongStop=math.floor((math.min(anchorL,low)-noise)/syminfo.mintick)*syminfo.mintick
+float tentativeShortStop=math.ceil((math.max(anchorS,high)+noise)/syminfo.mintick)*syminfo.mintick
 float tentativeLongRisk=close-tentativeLongStop
 float tentativeShortRisk=tentativeShortStop-close
 float tentativeCost = close * feePct / 100 + (spreadTicks + slippageTicks) * syminfo.mintick
@@ -1117,7 +1134,7 @@ f_ladder(int d,float risk) =>
             break
     int n=na(first) ? 0 : na(second) ? 1 : na(third) ? 2 : 3
     float a1=n==1 ? 100 : partOne
-    float a2=n==2 ? 100-a1 : n==3 ? partTwo : 0
+    float a2=n==2 ? 100-a1 : n==3 ? math.min(100-a1,partTwo) : 0
     float reward=(first*a1+nz(second)*a2+nz(third)*(100-a1-a2))/100
     float ratio=n>0 and first>tentativeCost and risk>0 ? (reward-tentativeCost)/(risk+tentativeCost) : na
     [close+d*first,close+d*nz(second,first),close+d*nz(third,nz(second,first)),n,ratio]
@@ -1303,7 +1320,7 @@ else if not activeState and candidate and reentryAllowed
     stop := structuralStop
     targets := rawDirection>0 ? nL : nS
     tp1ClosePct := targets==1 ? 100 : partOne
-    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? partTwo : 0
+    tp2ClosePct := targets==2 ? 100-tp1ClosePct : targets==3 ? math.min(100-tp1ClosePct,partTwo) : 0
     tp1 := rawDirection>0 ? l1 : s1
     tp2 := rawDirection>0 ? tentativeLongTarget : tentativeShortTarget
     tp3 := rawDirection>0 ? l3 : s3
@@ -1605,7 +1622,7 @@ if barstate.isconfirmed
         bool expired = bar_index-obsStart.get(j)>=probH-1
         if st or tg or expired
             // -1 ambiguous, 1 target, 0 stop or timeout
-            int result = st and tg ? -1 : tg ? 1 : 0
+            int result = d*(open-obsStop.get(j))<=0 ? 0 : d*(open-obsTarget.get(j))>=0 ? 1 : st and tg ? -1 : tg ? 1 : 0
             array<int> dest = d>0 ? resultsL : resultsS
             dest.push(result)
             array<string> familyDest = d>0 ? familiesL : familiesS
@@ -1635,16 +1652,6 @@ f_observed(array<int> results,array<string> families,string family) =>
                 wins += results.get(k)==1 ? 1 : 0
                 unclear += results.get(k)==-1 ? 1 : 0
     n>=probMin ? str.tostring(100.0*wins/n,"#.0")+"–"+str.tostring(100.0*(wins+unclear)/n,"#.0")+"% n="+str.tostring(n) : "Insufficient n="+str.tostring(n)
-var table evidencePanel = table.new(position.bottom_right,2,4)
-if barstate.islast
-    table.cell(evidencePanel,0,0,"TP1 before stop",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,1,0,str.tostring(probH)+" bars",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,1,"Long",text_color=color.aqua,bgcolor=color.black)
-    table.cell(evidencePanel,1,1,f_observed(resultsL,familiesL,longPlaybookName),text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,2,"Short",text_color=color.orange,bgcolor=color.black)
-    table.cell(evidencePanel,1,2,f_observed(resultsS,familiesS,shortPlaybookName),text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,3,"Observed range",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,1,3,"Not calibrated",text_color=color.orange,bgcolor=color.black)
 
 // Manual position preview. Linear instruments only, quote currency costs.
 manualEnabled = input.bool(false, "Enable manual position preview", group="Position preview")
@@ -1652,43 +1659,59 @@ manualSide = input.string("Long", "Side", options=["Long","Short"], group="Posit
 manualQty = input.float(1, "Current quantity", minval=0, group="Position preview")
 manualEntry = input.float(0, "Average entry", minval=0, group="Position preview")
 manualAddQty = input.float(0, "Proposed quantity", minval=0, group="Position preview")
-manualAddPrice = input.float(0, "Proposed fill price", minval=0, group="Position preview")
-manualStop = input.float(0, "Proposed stop", minval=0, group="Position preview")
-manualCosts = input.float(0, "Total estimated costs in quote currency", minval=0, group="Position preview")
-manualRisk = input.float(0, "Maximum loss in quote currency", minval=0, group="Position preview")
-manualNotional = input.float(0, "Maximum notional in quote currency", minval=0, group="Position preview")
-int manualDir = manualSide=="Long" ? 1 : -1
+manualSymbol = input.string("", "Symbol including exchange",group="Position preview")
+manualTime = input.time(0,"Snapshot time",group="Position preview")
+manualMode = input.string("Off","Linear exposure",options=["Off","Spot","Isolated"],group="Position preview")
+manualStop = input.float(0,"Existing protective stop",minval=0,group="Position preview")
+manualCosts = input.float(0,"Total fees + funding (quote)",minval=0,group="Position preview")
+manualRisk = input.float(0,"Max giveback (quote)",minval=0,group="Position preview")
+manualEquity = input.float(0,"Current equity (quote)",minval=0,group="Position preview")
+manualCap = input.float(1,"Max effective leverage",minval=0,group="Position preview")
+manualGap = input.float(0,"Stress distance in price units",minval=0,group="Position preview")
+manualLiq = input.float(0,"Projected liquidation after add",minval=0,group="Position preview")
+manualLot = input.float(0,"Quantity step",minval=0,group="Position preview")
+int md = manualSide=="Long" ? 1 : -1
+bool spotMode = manualMode=="Spot"
+float currentLevel = md>0 ? nearestSupport : nearestResistance
+int zoneIndex = srPrices.indexof(currentLevel)
+int zoneStamp = zoneIndex<0 ? 0 : srRevision.get(zoneIndex)
+int zoneBirth = zoneIndex<0 ? 0 : srBorn.get(zoneIndex)
+float innerEdge = f_edge(currentLevel,md)
+float outerEdge = f_edge(currentLevel,-md)
+float obstacle = f_edge(md>0 ? nearestResistance : nearestSupport,-md)
+var int watchBar = na
+var int usedZone = 0
+var int usedBirth = 0
+var float frozenStop = na
+var float frozenEdge = na
+bool snapshotOK = manualEnabled and manualSymbol==syminfo.tickerid and manualTime>0 and time>=manualTime and time_close-manualTime<=86400000 and manualQty>0 and manualEntry>0 and manualStop>0 and manualAddQty>0 and manualRisk>0 and manualEquity>0 and manualGap>0 and manualLot>0 and syminfo.pointvalue==1 and (spotMode ? md>0 : manualMode=="Isolated" and manualLiq>0)
+bool touchedBand = not na(currentLevel) and low<=math.max(innerEdge,outerEdge) and high>=math.min(innerEdge,outerEdge)
+float worstBar = md>0 ? low : high
+var bool invalidSnapshot = false
+if snapshotOK and md*(worstBar-manualStop)<=0
+    invalidSnapshot:=true
+bool sameZone = zoneStamp==usedZone and zoneBirth==usedBirth
+if barstate.isconfirmed
+    if not snapshotOK or invalidSnapshot or not sameZone or eventBlackout or bar_index-watchBar>8 or md*(worstBar-frozenStop)<=0
+        watchBar:=na
+    if snapshotOK and not invalidSnapshot and not sameZone and not eventBlackout and md*structureDir>0 and not na(noise) and md*(innerEdge-manualEntry)>0 and md*(worstBar-innerEdge)>atr*0.5
+        watchBar:=bar_index
+        usedZone:=zoneStamp
+        usedBirth:=zoneBirth
+        frozenStop:=md*math.floor(md*(outerEdge-md*noise)/syminfo.mintick)*syminfo.mintick
+        frozenEdge:=innerEdge
 float manualTotal = manualQty+manualAddQty
-float manualAvg = manualTotal>0 ? (manualQty*manualEntry+manualAddQty*manualAddPrice)/manualTotal : na
-float manualBE = manualTotal>0 ? manualAvg+manualDir*manualCosts/manualTotal : na
-float manualLoss = math.max(0,manualDir*(manualAvg-manualStop)*manualTotal+manualCosts)
-string manualReason = manualQty<=0 or manualEntry<=0 or manualAddQty<=0 or manualAddPrice<=0 or manualStop<=0 or manualRisk<=0 or manualNotional<=0 ? "Missing inputs" : manualDir*(close-manualStop)<=0 or manualDir*(manualStop-manualBE)<0 ? "Stop unprotected" : manualLoss>manualRisk ? "Risk limit" : manualTotal*close>manualNotional ? "Notional limit" : "Preview only"
-float candidateLevel = manualDir>0 ? nearestSupport : nearestResistance
-float candidateLow = na(candidateLevel) ? na : f_edge(candidateLevel,-1)
-float candidateHigh = na(candidateLevel) ? na : f_edge(candidateLevel,1)
-float candidateStop = manualDir>0 ? candidateLow-atr*0.25 : candidateHigh+atr*0.25
-float candidatePrice = manualDir>0 ? candidateHigh : candidateLow
-float candidateAvg = manualQty+manualAddQty>0 ? (manualQty*manualEntry+manualAddQty*candidatePrice)/(manualQty+manualAddQty) : na
-float candidateBE = manualQty+manualAddQty>0 ? candidateAvg+manualDir*manualCosts/(manualQty+manualAddQty) : na
-bool candidateProtected = not na(candidateBE) and manualQty>0 and manualEntry>0 and manualAddQty>0 and manualRisk>0 and manualNotional>0 and manualDir*(candidateStop-candidateBE)>=0 and manualDir*(close-candidateStop)>0 and math.max(0,manualDir*(candidateAvg-candidateStop)*(manualQty+manualAddQty)+manualCosts)<=manualRisk and (manualQty+manualAddQty)*close<=manualNotional
-var table manualPanel = table.new(position.bottom_left,2,6)
-if barstate.islast
-    table.clear(manualPanel,0,0,1,5)
-    if manualEnabled
-        table.cell(manualPanel,0,0,"Manual preview",text_color=color.white,bgcolor=color.new(color.black,15))
-        table.cell(manualPanel,1,0,manualReason,text_color=color.orange,bgcolor=color.new(color.black,15))
-        table.cell(manualPanel,0,1,"Average",text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,1,1,str.tostring(manualAvg,format.mintick),text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,0,2,"Break-even",text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,1,2,str.tostring(manualBE,format.mintick),text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,0,3,"Stop loss est.",text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,1,3,str.tostring(manualLoss,"#.##"),text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,0,4,"Retest zone",text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,1,4,na(candidateLevel) ? "Unavailable" : f_fmt(candidateLow)+" – "+f_fmt(candidateHigh),text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,0,5,"Add scenario",text_color=color.white,bgcolor=color.black)
-        table.cell(manualPanel,1,5,candidateProtected ? "Watch · confirm retest" : "Blocked",text_color=color.orange,bgcolor=color.black)
-
-bool addRetestConfirmed = manualEnabled and candidateProtected and barstate.isconfirmed and (manualDir>0 ? low<=candidateHigh and close>candidateHigh and close>open and structureDir>0 : high>=candidateLow and close<candidateLow and close<open and structureDir<0)
+float manualAvg = manualTotal>0 ? (manualQty*manualEntry+manualAddQty*close)/manualTotal : na
+float manualBE = manualTotal>0 ? md*math.ceil((md*manualAvg+manualCosts/manualTotal)/syminfo.mintick)*syminfo.mintick : na
+float stressed = frozenStop-md*manualGap
+float giveback = md*(close-stressed)*manualTotal+manualCosts
+float capQty = close>0 ? manualEquity*(spotMode ? math.min(1,manualCap) : manualCap)/close : 0
+bool lotOK = manualLot>0 and math.abs(math.round(manualAddQty/manualLot)*manualLot-manualAddQty)<manualLot*0.000001 and math.abs(math.round(manualQty/manualLot)*manualLot-manualQty)<manualLot*0.000001
+string blockAdd = not snapshotOK ? "Check snapshot" : not chart.is_standard ? "Use OHLC" : invalidSnapshot ? "Stop breached" : eventBlackout ? "Event" : na(watchBar) ? "No fresh zone" : not lotOK ? "Lot step" : manualTotal>capQty ? "Exposure" : not spotMode and md*(stressed-manualLiq)<=manualGap ? "Liquidation" : stressed<=0 or md*(frozenStop-manualStop)<0 or md*(stressed-manualBE)<0 or md*(close-frozenStop)<=0 ? "Stop conflict" : giveback>manualRisk ? "Giveback" : na(obstacle) or na(tentativeCost) or na(stressed) or md*(obstacle-close)-tentativeCost<minRR*(md*(close-stressed)+tentativeCost) ? "Target room" : md*structureDir<=0 or md*(close-frozenEdge)>atr*0.5 ? "Trend / distance" : ""
+bool firstVisit = barstate.isconfirmed and not na(watchBar) and bar_index>watchBar and touchedBand
+bool addRetestConfirmed = firstVisit and blockAdd=="" and md*(close-frozenEdge)>0 and md*(close-open)>0
+if firstVisit
+    watchBar:=na
 
 var table panel = table.new(f_pos(panelPos), 4, 45, bgcolor = color.new(C_PANEL, 0), frame_color = C_BORDER, frame_width = 1, border_color = C_BORDER)
 bool independent = splitPanels and panelPos!=radarPos and panelPos!=contextPos and radarPos!=contextPos and not mobile
@@ -1813,10 +1836,10 @@ f_show_scan(int offsetRow) =>
     true
 
 f_mobile() =>
-    f_cell(0,0,showGuide ? "QV 2.0 ⓘ" : "QV 2.0",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
+    f_cell(0,0,showGuide ? "QV 2.0b2 ⓘ" : "QV 2.0b2",C_CRYPTO,light ? #E4EFFA : #20364C), f_cell(1,0,activeState ? (signalDirection>0 ? "LONG" : "SHORT") : clash ? "NO TRADE" : invalidatedNow ? "INVALIDATED" : guardrailReason!="" ? "BLOCKED" : str.contains(waitingFor,"ARMED") ? "ARMED" : str.contains(waitingFor,"WATCH") ? "WATCH" : "NO TRADE",activeState ? f_dir_color(signalDirection) : C_WARN)
     f_cell(0,1,activeState ? "SL" : "Score",C_MUTED), f_cell(1,1,activeState ? f_fmt(stop) : str.tostring(math.round(rawScore))+" / 100")
     f_cell(0,2,activeState ? "Next" : "Action",C_INFO), f_cell(1,2,activeState ? f_fmt(not tp1Hit ? tp1 : not tp2Hit ? tp2 : tp3) : waitingFor)
-    if mobile and showMarketStatus
+    if displayMode!="Minimal" and showMarketStatus
         f_cell(0,3,"Market",C_MUTED), f_cell(1,3,regime)
         f_cell(0,4,late or guardrailReason!="" ? "Risk" : "Checks",C_WARN), f_cell(1,4,late ? "Late" : guardrailReason!="" ? guardrailReason : str.tostring(readinessCount)+" / 5 · MTF "+str.tostring(enableMtf ? mtfAvailable : 0))
         f_cell(0,5,"Support",C_BULL), f_cell(1,5,na(nearestSupport) ? "—" : f_fmt(f_edge(nearestSupport,-1))+" – "+f_fmt(f_edge(nearestSupport,1)))
@@ -1835,6 +1858,26 @@ if barstate.islast
     if showSignalPanel
         f_mobile()
 
+        if displayMode!="Minimal"
+            if manualEnabled
+                f_cell(0,11,"Add review",C_INFO), f_cell(1,11,addRetestConfirmed ? "RETEST · review" : firstVisit and blockAdd=="" ? "Expired" : blockAdd!="" ? blockAdd : "Watch",C_WARN)
+                if snapshotOK
+                    f_cell(0,12,"Current / if filled"), f_cell(1,12,f_fmt(manualEntry)+" / "+f_fmt(manualAvg))
+                    f_cell(0,13,"At close / net BE"), f_cell(1,13,f_fmt(close)+" / "+f_fmt(manualBE))
+                    if not na(watchBar) or firstVisit
+                        f_cell(0,14,"Zone · 8 bars"), f_cell(1,14,f_fmt(outerEdge)+" – "+f_fmt(frozenEdge))
+                        f_cell(0,15,"SL / giveback"), f_cell(1,15,f_fmt(frozenStop)+" / "+f_fmt(giveback))
+            else if displayMode=="Review"
+                f_cell(0,11,"TP1 · "+str.tostring(probH)+" bars"), f_cell(1,11,"Observed only",C_WARN)
+                f_cell(0,12,"L "+longPlaybookName), f_cell(1,12,f_observed(resultsL,familiesL,longPlaybookName))
+                f_cell(0,13,"S "+shortPlaybookName), f_cell(1,13,f_observed(resultsS,familiesS,shortPlaybookName))
+    if showRadarEff and radarOrder.size()>0
+        for ri=0 to math.min(radarOrder.size(),6)-1
+            int rid=radarOrder.get(ri)
+            int rr=independent ? ri : ri+16
+            f_radarPanel(0,rr,radarSymbols.get(rid))
+            f_radarPanel(1,rr,duplicate.get(rid) ? "PEER" : str.tostring(radarScores.get(rid),"#"),f_dir_color(radarDirs.get(rid)))
+
 string readableAlert = "Quantara Vision | " + syminfo.tickerid + " | " + timeframe.period + " | " + signalState + " | " + (not activeState and not planEndedNow ? "NONE" : signalDirection > 0 ? "LONG" : signalDirection < 0 ? "SHORT" : "NONE") + " | score=" + str.tostring(activeState or planEndedNow ? activeScore : rawScore, "#.0")
 bool hasPlan = activeState or planEndedNow
 bool sendEntry = alertWorkflow=="All" or alertWorkflow=="Candidate Only"
@@ -1843,6 +1886,8 @@ bool sendRisk = sendManage or alertWorkflow=="Risk Only"
 string events = ""
 if sendEntry and newCandidate and alertCandidates
     events += "CANDIDATE "
+if sendManage and addRetestConfirmed
+    events += "RETEST_REVIEW "
 if sendManage
     events += target1Now ? "TP1 " : ""
     events += target2Now ? "TP2 " : ""
@@ -1866,10 +1911,10 @@ if alertWorkflow=="All"
     events += mtfSum!=mtfSum[1] ? "MTF " : ""
     events += activeSession!=activeSession[1] ? "SESSION " : ""
     events += radarNotice!="" ? "RADAR " : ""
-string meta = "{\"version\":\"1.0.1\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string meta = "{\"version\":\"2.0.0-beta.2\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
 string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(targets>=2 ? tp2 : na)+",\"tp3\":"+f_json_num(targets>=3 ? tp3 : na)+",\"rr\":"+f_json_num(weightedRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
 string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
-string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"
+string jsonAlert = meta+(sendManage and addRetestConfirmed ? ",\"zone_revision\":"+str.tostring(usedZone)+",\"zone_origin\":"+str.tostring(usedBirth)+",\"review_side\":"+str.tostring(md) : "")+(hasPlan ? terms+audit : "")+"}"
 if alertsEnabled and barstate.isconfirmed and events!=""
     alert(jsonAlerts ? jsonAlert : readableAlert+" | "+events+radarNotice+(hasPlan ? " | SL "+f_fmt(stop)+" left "+str.tostring(remaining) : ""),alert.freq_once_per_bar_close)
 
@@ -1887,4 +1932,4 @@ alertcondition(barstate.isconfirmed and (bosUp or bosDown), "Structure Break", "
 alertcondition(barstate.isconfirmed and (retestUp or retestDown), "Retest", "Quantara Vision retest")
 alertcondition(barstate.isconfirmed and eventBlackout and not eventBlackout[1], "Event Blackout", "Quantara Vision manual high-impact event blackout")
 
-alertcondition(addRetestConfirmed and not addRetestConfirmed[1], "Manual add retest", "Quantara: confirmed retest for manual review. Verify position and risk inputs.")
+alertcondition(addRetestConfirmed, "Manual add retest", "Quantara: confirmed retest for manual review. Verify position and risk inputs.")

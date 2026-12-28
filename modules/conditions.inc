@@ -12,4 +12,4 @@ alertcondition(barstate.isconfirmed and (bosUp or bosDown), "Structure Break", "
 alertcondition(barstate.isconfirmed and (retestUp or retestDown), "Retest", "Quantara Vision retest")
 alertcondition(barstate.isconfirmed and eventBlackout and not eventBlackout[1], "Event Blackout", "Quantara Vision manual high-impact event blackout")
 
-alertcondition(addRetestConfirmed and not addRetestConfirmed[1], "Manual add retest", "Quantara: confirmed retest for manual review. Verify position and risk inputs.")
+alertcondition(addRetestConfirmed, "Manual add retest", "Quantara: confirmed retest for manual review. Verify position and risk inputs.")

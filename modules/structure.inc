@@ -151,6 +151,9 @@ var array<float> vz = array.new_float()
 var array<string> origins = array.new_string()
 var array<int> srFresh = array.new_int()
 var array<int> srTouches = array.new<int>()
+var array<int> srPivots = array.new_int()
+var array<int> srRevision = array.new_int()
+var array<int> srBorn = array.new_int()
 var array<bool> srArmed = array.new_bool()
 var array<bool> srIsSupport = array.new<bool>()
 var array<line> srLines = array.new<line>()
@@ -176,10 +179,12 @@ f_add_level(float price, bool support, int originBar, string src) =>
                     merged := true
                     break
                 widths.set(i,math.max(hw,widths.get(i)))
-                float combined = (array.get(srPrices, i) * array.get(srTouches, i) + price) / (array.get(srTouches, i) + 1)
+                float combined = (array.get(srPrices, i) * srPivots.get(i) + price) / (srPivots.get(i) + 1)
                 array.set(srPrices, i, combined)
                 // A merged pivot does not count as an independent visit.
-                srFresh.set(i,bar_index)
+                srPivots.set(i,srPivots.get(i)+1)
+                srRevision.set(i,time)
+                srArmed.set(i,false)
                 merged := true
                 break
     if not merged
@@ -192,6 +197,9 @@ f_add_level(float price, bool support, int originBar, string src) =>
         origins.push("|"+src+"|")
         array.push(srPrices, price)
         array.push(srTouches, 1)
+        srPivots.push(1)
+        srRevision.push(time)
+        srBorn.push(time)
         srArmed.push(false)
         array.push(srIsSupport, support)
         line ln = line.new(math.max(originBar, bar_index - levelLookback), price, bar_index + 1, price, extend = extend.right, color = color.new(support ? C_BULL : C_BEAR, 38), width = 1)
@@ -209,6 +217,9 @@ f_add_level(float price, bool support, int originBar, string src) =>
             box.delete(bands.shift())
             array.shift(srPrices)
             array.shift(srTouches)
+            srPivots.shift()
+            srRevision.shift()
+            srBorn.shift()
             srArmed.shift()
             array.shift(srIsSupport)
             array.shift(srBrokenBar)
@@ -243,6 +254,9 @@ if srFresh.size()>0
             box.delete(bands.remove(j))
             srPrices.remove(j)
             srTouches.remove(j)
+            srPivots.remove(j)
+            srRevision.remove(j)
+            srBorn.remove(j)
             srArmed.remove(j)
             srIsSupport.remove(j)
             srBrokenBar.remove(j)
@@ -295,7 +309,7 @@ if array.size(srPrices) > 0
                 if srArmed.get(i) and visited
                     srTouches.set(i,srTouches.get(i)+1)
                     srArmed.set(i,false)
-                else if delta>w+atr*0.5
+                else if side*((wasSupport ? low : high)-lp)>w+atr*0.5
                     srArmed.set(i,true)
             if pending.get(i)==0 and delta < -w-atr*breakoutAtr
                 pending.set(i,bar_index+1)
@@ -306,17 +320,20 @@ if array.size(srPrices) > 0
                     srIsSupport.set(i,not wasSupport)
                     srBrokenBar.set(i,bar_index)
                     strength.set(i,0)
+                    srPivots.set(i,1)
+                    srRevision.set(i,time)
+                    age:=0
                     pending.set(i,0)
                     srTouches.set(i,1)
                     srArmed.set(i,false)
                     srFresh.set(i,bar_index)
                     vz.set(i,nz(relativeVolume,0))
-            if age<6 and not na(atr) and atr>0
+            if wasSupport==srIsSupport.get(i) and age<6 and not na(atr) and atr>0
                 strength.set(i,math.max(strength.get(i),math.min(20,delta/atr*10)))
         if barstate.islast
             string os=origins.get(i)
             float tfWeight=str.contains(os,"|1W|") ? 25 : str.contains(os,"|1D|") ? 22 : str.contains(os,"|240|") ? 18 : str.contains(os,"|60|") ? 12 : 6
-            float rankZ=tfWeight+strength.get(i)+math.min(15,touches*5)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
+            float rankZ=tfWeight+strength.get(i)+math.max(0,math.min(15,srTouches.get(i)*5)-math.max(0,srTouches.get(i)-3)*3)+math.min(15,vz.get(i)*7.5)+math.min(15,(str.length(os)-str.length(str.replace_all(os,"|",""))-2)*7.5)+math.max(0,10.0-10.0*age/levelLookback)
             int brokenAt = array.get(srBrokenBar, i)
             bool recentlyBroken = not na(brokenAt) and bar_index - brokenAt <= 15
             line ln = array.get(srLines, i)

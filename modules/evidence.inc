@@ -31,7 +31,7 @@ if barstate.isconfirmed
         bool expired = bar_index-obsStart.get(j)>=probH-1
         if st or tg or expired
             // -1 ambiguous, 1 target, 0 stop or timeout
-            int result = st and tg ? -1 : tg ? 1 : 0
+            int result = d*(open-obsStop.get(j))<=0 ? 0 : d*(open-obsTarget.get(j))>=0 ? 1 : st and tg ? -1 : tg ? 1 : 0
             array<int> dest = d>0 ? resultsL : resultsS
             dest.push(result)
             array<string> familyDest = d>0 ? familiesL : familiesS
@@ -61,13 +61,3 @@ f_observed(array<int> results,array<string> families,string family) =>
                 wins += results.get(k)==1 ? 1 : 0
                 unclear += results.get(k)==-1 ? 1 : 0
     n>=probMin ? str.tostring(100.0*wins/n,"#.0")+"–"+str.tostring(100.0*(wins+unclear)/n,"#.0")+"% n="+str.tostring(n) : "Insufficient n="+str.tostring(n)
-var table evidencePanel = table.new(position.bottom_right,2,4)
-if barstate.islast
-    table.cell(evidencePanel,0,0,"TP1 before stop",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,1,0,str.tostring(probH)+" bars",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,1,"Long",text_color=color.aqua,bgcolor=color.black)
-    table.cell(evidencePanel,1,1,f_observed(resultsL,familiesL,longPlaybookName),text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,2,"Short",text_color=color.orange,bgcolor=color.black)
-    table.cell(evidencePanel,1,2,f_observed(resultsS,familiesS,shortPlaybookName),text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,0,3,"Observed range",text_color=color.white,bgcolor=color.black)
-    table.cell(evidencePanel,1,3,"Not calibrated",text_color=color.orange,bgcolor=color.black)
