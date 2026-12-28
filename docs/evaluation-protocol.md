@@ -1,0 +1,7 @@
+# V2 evaluation protocol
+
+Freeze before reviewing the multi-market comparisons. BTCUSDT 2025 1h has already been inspected. The prior BTC 15m EMA comparison also used 2025. Treat BTC as exploratory. Reserve ETH October through December for final evaluation. Do not select settings on the final period.
+
+Use checksum-verified Binance spot UTC 5m candles and aggregate to 15m and 1h. Execute the full indicator history in PineTS using Chart Focus with MTF alignment explicitly off because the runner returns zero usable MTF objects. Compare 1.0.1 and V2 at matching settings. Report empty cells. Keep this separate from TradingView defaults. Short observations on spot are directional simulations only.
+
+Score TP1 before the original stop within 20 bars from next open. Count open gaps outside the bracket as unfilled. Apply 6 bps per side and stress at 12 bps and one additional bar of delay. Compare on matched entries with an unchanged initial risk ceiling. Treat same-bar ambiguity as stop for returns and report hit bounds. Purge overlapping outcomes and parent IDs. Fit January–June, calibrate July–September, test October–December. Require at least 30 resolved parents per slice per cohort and lower Brier error than training prevalence. Require positive stressed expectancy, no greater maximum drawdown than control and positive incremental expectancy before enabling any experimental add policy. Suppress every unsupported forecast. No tuning on this run.

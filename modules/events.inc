@@ -6,6 +6,8 @@ bool sendRisk = sendManage or alertWorkflow=="Risk Only"
 string events = ""
 if sendEntry and newCandidate and alertCandidates
     events += "CANDIDATE "
+if sendManage and addRetestConfirmed
+    events += "RETEST_REVIEW "
 if sendManage
     events += target1Now ? "TP1 " : ""
     events += target2Now ? "TP2 " : ""
@@ -29,9 +31,9 @@ if alertWorkflow=="All"
     events += mtfSum!=mtfSum[1] ? "MTF " : ""
     events += activeSession!=activeSession[1] ? "SESSION " : ""
     events += radarNotice!="" ? "RADAR " : ""
-string meta = "{\"version\":\"1.0.1\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
+string meta = "{\"version\":\"2.0.0-beta.2\",\"symbol\":\""+syminfo.tickerid+"\",\"timeframe\":\""+timeframe.period+"\",\"timestamp\":"+str.tostring(time_close)+",\"events\":\""+events+"\",\"radar\":\""+radarNotice+"\",\"state\":\""+signalState+"\",\"score\":"+f_json_num(hasPlan ? activeScore : rawScore)
 string terms = ",\"plan_id\":\""+planId+"\",\"direction\":"+str.tostring(signalDirection)+",\"setup\":\""+setupName+"\",\"entry\":"+f_json_num(entry)+",\"stop\":"+f_json_num(stop)+",\"initial_stop\":"+f_json_num(initialStop)+",\"tp1\":"+f_json_num(tp1)+",\"tp2\":"+f_json_num(targets>=2 ? tp2 : na)+",\"tp3\":"+f_json_num(targets>=3 ? tp3 : na)+",\"rr\":"+f_json_num(weightedRR)+",\"qty\":"+str.tostring(initialUnits,"0.########")+",\"remaining\":"+str.tostring(remaining,"0.########")
 string audit = ",\"risk\":"+str.tostring(riskCapital,"0.########")+",\"currency\":\""+str.replace_all(str.replace_all(accountCurrency,"\\",""),"\"","")+"\""+",\"session\":\""+entrySession+"\",\"regime\":\""+entryRegime+"\",\"pnl\":"+str.tostring(modelPnl,"0.########")+",\"r\":"+str.tostring(modelR,"0.#####")+",\"bars\":"+str.tostring(bar_index-activatedBar)+",\"mae\":"+f_json_num(maxAdv/stopDistance)+",\"mfe\":"+f_json_num(maxFav/stopDistance)+",\"hits\":"+str.tostring(f_pct(tp1Hit)+f_pct(tp2Hit)+f_pct(tp3Hit))
-string jsonAlert = meta+(hasPlan ? terms+audit : "")+"}"
+string jsonAlert = meta+(sendManage and addRetestConfirmed ? ",\"zone_revision\":"+str.tostring(usedZone)+",\"zone_origin\":"+str.tostring(usedBirth)+",\"review_side\":"+str.tostring(md) : "")+(hasPlan ? terms+audit : "")+"}"
 if alertsEnabled and barstate.isconfirmed and events!=""
     alert(jsonAlerts ? jsonAlert : readableAlert+" | "+events+radarNotice+(hasPlan ? " | SL "+f_fmt(stop)+" left "+str.tostring(remaining) : ""),alert.freq_once_per_bar_close)

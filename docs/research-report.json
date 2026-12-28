@@ -1,0 +1,45 @@
+{
+  "sha256": "449c395a9dc25f08fb2ca0a09cef40ba1e395bfd57f346c01568a7fd78a2d8fe",
+  "bars": 35040,
+  "first_ms": 1735689600000,
+  "last_ms": 1767224700000,
+  "assumptions": "EMA 20/50 pullback, ATR14, stop 1.5 ATR, target 2 ATR, 20 bars, 6 bps per side. Independent overlapping opportunities. Instrument provenance unverified.",
+  "folds": [
+    {
+      "fold": 1,
+      "train": 923,
+      "test": 950,
+      "net_r": -285.404,
+      "expectancy": -0.3004,
+      "drawdown_r": 291.08,
+      "ambiguous": 3,
+      "brier": 0.2428,
+      "calibrated_n": 947,
+      "calibrated_brier": 0.2426
+    },
+    {
+      "fold": 2,
+      "train": 1876,
+      "test": 937,
+      "net_r": -546.583,
+      "expectancy": -0.5833,
+      "drawdown_r": 549.319,
+      "ambiguous": 2,
+      "brier": 0.228,
+      "calibrated_n": 935,
+      "calibrated_brier": 0.228
+    },
+    {
+      "fold": 3,
+      "train": 2813,
+      "test": 967,
+      "net_r": -370.143,
+      "expectancy": -0.3828,
+      "drawdown_r": 385.734,
+      "ambiguous": 4,
+      "brier": 0.2285,
+      "calibrated_n": 963,
+      "calibrated_brier": 0.2285
+    }
+  ]
+}
